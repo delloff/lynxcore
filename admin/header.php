@@ -33,7 +33,7 @@
     <a href="/admin/logout.php" class="sidebar-item logout">🚪 Выход</a>
   </nav>
   <div class="sidebar-core" title="Версия ядра lynxcore">
-    <img class="core-lynx" src="/assets/images/lynx.png" alt="lynxcore">
+    <img class="core-lynx" src="/admin/images/lynx.png" alt="lynxcore">
     <span>lynxcore v<?= e(CORE_VERSION) ?></span>
   </div>
 </aside>
