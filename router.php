@@ -1,0 +1,59 @@
+<?php
+// Роутер для встроенного PHP-сервера
+// Запуск из корня проекта: php -S 127.0.0.1:8000 core/router.php
+
+$base = dirname(__DIR__);   // корень проекта
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+
+/** Отдача файла с правильным MIME-типом */
+function serve_file(string $file): void {
+    $types = [
+        'css'  => 'text/css',
+        'js'   => 'text/javascript',
+        'png'  => 'image/png',
+        'jpg'  => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'gif'  => 'image/gif',
+        'webp' => 'image/webp',
+        'svg'  => 'image/svg+xml',
+        'ico'  => 'image/x-icon',
+        'txt'  => 'text/plain',
+        'xml'  => 'application/xml',
+    ];
+    $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+    header('Content-Type: ' . ($types[$ext] ?? 'application/octet-stream'));
+    readfile($file);
+}
+
+// прямой доступ к /core/ закрыт (админка доступна только через /admin/)
+if (str_starts_with($path, '/core/')) {
+    http_response_code(403);
+    exit;
+}
+
+// /admin/* физически лежит в core/admin/*
+if (str_starts_with($path, '/admin/')) {
+    $file = $base . '/core' . str_replace('/', DIRECTORY_SEPARATOR, $path);
+} elseif (str_starts_with($path, '/assets/')) {
+    // /assets/* физически лежит в theme/assets/*
+    $file = $base . '/theme' . str_replace('/', DIRECTORY_SEPARATOR, $path);
+} else {
+    $file = $base . str_replace('/', DIRECTORY_SEPARATOR, $path);
+}
+
+if ($path !== '/') {
+    if (is_file($file)) {
+        if (str_ends_with($file, '.php')) {
+            require $file;
+            return;
+        }
+        serve_file($file);
+        return;
+    }
+    if (is_dir($file) && is_file($file . '/index.php')) {
+        require $file . '/index.php';
+        return;
+    }
+}
+
+require $base . '/core/index.php';

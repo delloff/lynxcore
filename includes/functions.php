@@ -1,0 +1,168 @@
+<?php
+require_once __DIR__ . '/db.php';
+
+/** Безопасный вывод HTML */
+function e(?string $value): string {
+    return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+/** Все настройки сайта */
+function get_site_settings(): array {
+    global $pdo;
+    $stmt = $pdo->query("SELECT * FROM settings WHERE id = 1 LIMIT 1");
+    return $stmt->fetch() ?: [];
+}
+
+/** Страницы для меню */
+function get_menu_pages(): array {
+    global $pdo;
+    return $pdo->query("SELECT * FROM pages WHERE published = 1 AND show_in_menu = 1 ORDER BY menu_order, title")->fetchAll();
+}
+
+/** Категории услуг + счётчик услуг в каждой */
+function get_nav_categories(): array {
+    global $pdo;
+    return $pdo->query("
+        SELECT sc.*,
+               (SELECT COUNT(*) FROM services s WHERE s.category = sc.name AND s.published = 1) AS svc_count
+        FROM service_cats sc ORDER BY sc.`order`, sc.id
+    ")->fetchAll();
+}
+
+/** Услуги конкретной категории */
+function get_services_by_category(string $catName): array {
+    global $pdo;
+    $stmt = $pdo->prepare("SELECT * FROM services WHERE category = ? AND published = 1 ORDER BY `order`, id");
+    $stmt->execute([$catName]);
+    return $stmt->fetchAll();
+}
+
+/** Категории галереи */
+function get_gallery_cats(): array {
+    global $pdo;
+    return $pdo->query("SELECT * FROM gallery_cats ORDER BY `order`, id")->fetchAll();
+}
+
+/** Услуги для главной (show_on_home) */
+function get_home_services(): array {
+    global $pdo;
+    return $pdo->query("
+        SELECT s.*, sc.slug AS category_slug
+        FROM services s
+        LEFT JOIN service_cats sc ON s.category = sc.name
+        WHERE s.published = 1 AND s.show_on_home = 1
+        ORDER BY s.`order`, s.id
+    ")->fetchAll();
+}
+
+/** Отзывы для главной (все опубликованные, по 3 в строке) */
+function get_home_reviews(): array {
+    global $pdo;
+    return $pdo->query("SELECT * FROM reviews WHERE published = 1 ORDER BY `order`, id")->fetchAll();
+}
+
+/** Первый слайдер до/после */
+function get_first_before_after(): ?array {
+    global $pdo;
+    $stmt = $pdo->query("SELECT * FROM before_after WHERE published = 1 AND before_img != '' AND after_img != '' ORDER BY `order`, id LIMIT 1");
+    return $stmt->fetch() ?: null;
+}
+
+/** Данные для калькулятора (аналог calc_data в Django) */
+function get_calc_data(): array {
+    global $pdo;
+    return [
+        'balcon' => $pdo->query("SELECT name, price_base AS base, price_per_m AS per_m, row_type AS type FROM price_balcon WHERE published = 1 ORDER BY `order`, id")->fetchAll(),
+        'loggia' => $pdo->query("SELECT name, price_base AS base, price_per_m AS per_m, row_type AS type FROM price_loggia WHERE published = 1 ORDER BY `order`, id")->fetchAll(),
+        'extras' => $pdo->query("SELECT name, price_unit AS price FROM price_extra WHERE published = 1 ORDER BY `order`, id")->fetchAll(),
+    ];
+}
+
+/** Инициалы для аватарки отзыва */
+function get_initials(string $name): string {
+    $parts = preg_split('/\s+/', trim($name));
+    $out = '';
+    foreach ($parts as $p) {
+        if ($p !== '') $out .= mb_strtoupper(mb_substr($p, 0, 1));
+        if (mb_strlen($out) >= 2) break;
+    }
+    return $out;
+}
+
+/** Страница (Инфо) по slug */
+function get_page_by_slug(string $slug): ?array {
+    global $pdo;
+    $stmt = $pdo->prepare("SELECT * FROM pages WHERE slug = ? AND published = 1 LIMIT 1");
+    $stmt->execute([$slug]);
+    return $stmt->fetch() ?: null;
+}
+
+/** Склонение: 1 услуга / 2 услуги / 5 услуг */
+function plural(int $n, string $one, string $few, string $many): string {
+    $m10 = $n % 10;
+    $m100 = $n % 100;
+    if ($m10 === 1 && $m100 !== 11) return $n . ' ' . $one;
+    if ($m10 >= 2 && $m10 <= 4 && ($m100 < 10 || $m100 >= 20)) return $n . ' ' . $few;
+    return $n . ' ' . $many;
+}
+
+/** Соответствие "услуга → строка прайса" (как PRICE_MAP в Django) */
+const PRICE_MAP = [
+    'теплое остекление ПВХ' => 'теплое остекление ПВХ',
+    'Раздвижные рамы алюминий' => 'раздвижные рамы алюминий',
+    'Раздвижные рамы ОТК' => 'раздвижные рамы ОТК',
+    'Французские рамы' => 'французские рамы',
+    'Вынос рамы' => 'вынос рамы наружу',
+    'Крыши на балкон' => 'козырек',
+    'Натуральное дерево' => 'дерево',
+    'Натуральная пробка' => 'пробка',
+    'Натуральный бамбук' => 'бамбук',
+    'Наружная обшивка' => 'наружная обшивка',
+    'Укрепление под раму' => 'укрепление под раму',
+    'Покраска' => 'покраска',
+    'Ламинат' => 'ламинат',
+    'Вагонка' => 'вагонка',
+    'ЛДСП' => 'ЛДСП',
+    'Блок-хаус' => 'блок-хаус',
+    'Декоративный камень' => 'декоративный камень',
+    'Декоративный кирпич' => 'декоративный кирпич',
+    'Декоративная штукатурка' => 'декоративная штукатурка',
+    'Внутренняя отделка' => '@min_work',
+    'Утепление балкона' => 'утепление балкона',
+    'Присоединение лоджии' => 'объединение с комнатой',
+    'Шкафы на балкон' => 'шкаф',
+];
+
+/** Цена "от X BYN" для услуги (как property price_from в Django) */
+function get_price_from(string $title): string {
+    global $pdo;
+    if (!isset(PRICE_MAP[$title])) return '';
+    $target = PRICE_MAP[$title];
+
+    if ($target === '@min_work') {
+        $m = $pdo->query("SELECT MIN(price_base) AS m FROM (
+            SELECT price_base FROM price_balcon WHERE published = 1 AND row_type = 'work'
+            UNION ALL
+            SELECT price_base FROM price_loggia WHERE published = 1 AND row_type = 'work'
+        ) t")->fetch()['m'];
+        return $m ? 'от ' . $m . ' BYN' : '';
+    }
+
+    $key = mb_strtolower($target);
+
+    $stmt = $pdo->prepare("SELECT price_unit AS p FROM price_extra WHERE published = 1 AND LOWER(name) = ? LIMIT 1");
+    $stmt->execute([$key]);
+    if ($r = $stmt->fetch()) return 'от ' . $r['p'] . ' BYN';
+
+    $stmt = $pdo->prepare("SELECT price AS p, unit FROM price_other WHERE published = 1 AND LOWER(name) = ? LIMIT 1");
+    $stmt->execute([$key]);
+    if ($r = $stmt->fetch()) return 'от ' . $r['p'] . ' ' . $r['unit'];
+
+    $prices = [];
+    foreach (['price_balcon', 'price_loggia'] as $t) {
+        $stmt = $pdo->prepare("SELECT price_base AS p FROM `$t` WHERE published = 1 AND LOWER(name) = ? LIMIT 1");
+        $stmt->execute([$key]);
+        if ($r = $stmt->fetch()) $prices[] = (int)$r['p'];
+    }
+    return $prices ? 'от ' . min($prices) . ' BYN' : '';
+}
