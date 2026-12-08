@@ -25,8 +25,10 @@ function serve_file(string $file): void {
     readfile($file);
 }
 
-// прямой доступ к /core/ закрыт (админка доступна только через /admin/)
-if (str_starts_with($path, '/core/')) {
+// прямой доступ к ядру, php-файлам темы и скриптам в uploads закрыт
+if (str_starts_with($path, '/core/')
+    || (str_starts_with($path, '/theme/') && str_ends_with($path, '.php'))
+    || (str_starts_with($path, '/uploads/') && str_ends_with($path, '.php'))) {
     http_response_code(403);
     exit;
 }

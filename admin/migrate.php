@@ -54,6 +54,23 @@ foreach ($files as $file) {
     }
 }
 
+// Папки uploads + защитный .htaccess (запрет выполнения PHP в загрузках)
+if (!is_dir(UPLOADS_DIR)) mkdir(UPLOADS_DIR, 0777, true);
+foreach (['services', 'gallery', 'before_after'] as $d) {
+    if (!is_dir(UPLOADS_DIR . '/' . $d)) mkdir(UPLOADS_DIR . '/' . $d, 0777, true);
+}
+$upHt = UPLOADS_DIR . '/.htaccess';
+if (!is_file($upHt)) {
+    $htContent = <<<HT
+<FilesMatch "\\.(?i:php|php3|php4|php5|phtml|pl|py|cgi|sh)$">
+    Require all denied
+</FilesMatch>
+HT;
+    file_put_contents($upHt, $htContent);
+}
+$report[] = '✅ uploads: папки и защитный .htaccess на месте';
+
+
 // Создание первого админа (только пока таблица admins пуста)
 $adminCreated = '';
 if ($adminCount === 0 && $_SERVER['REQUEST_METHOD'] === 'POST'
@@ -86,6 +103,7 @@ button{margin-top:8px;padding:10px 22px;background:#FFC531;border:0;border-radiu
 <?php if ($adminCount === 0): ?>
 <h2>База пустая: создай первого администратора</h2>
 <form method="post">
+  <?= csrf_field() ?>
   <input name="username" placeholder="Логин" required>
   <input name="password" type="password" placeholder="Пароль" required>
   <button type="submit">Создать админа</button>

@@ -3,6 +3,12 @@ require_once __DIR__ . '/../auth.php';
 header('Content-Type: application/json');
 
 $input = json_decode(file_get_contents('php://input'), true);
+$token = $input['csrf_token'] ?? '';
+if (!is_string($token) || !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
+    echo json_encode(['ok' => false, 'error' => 'CSRF-проверка не пройдена']);
+    exit;
+}
+
 $table = $input['table'] ?? '';
 $rows  = $input['rows'] ?? [];
 
@@ -13,6 +19,7 @@ $schema = [
     'price_extra'  => ['name'=>'str','price_base'=>'int','price_unit'=>'int','published'=>'bool','order'=>'int'],
     'price_other'  => ['name'=>'str','price'=>'int','unit'=>'str','published'=>'bool','order'=>'int'],
     'services' => ['title'=>'str','category'=>'str','short'=>'str','show_on_home'=>'bool','order'=>'int','published'=>'bool'],
+    'service_cats'   => ['name'=>'str','slug'=>'str','icon'=>'str','description'=>'str','published'=>'bool','order'=>'int'],
     'reviews'  => ['name'=>'str','meta'=>'str','text'=>'str','order'=>'int','published'=>'bool'],
     'pages'          => ['title'=>'str','slug'=>'str','show_in_menu'=>'bool','menu_order'=>'int','published'=>'bool'],
     'gallery_images' => ['category'=>'str','title'=>'str','order'=>'int'],

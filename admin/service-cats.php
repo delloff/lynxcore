@@ -1,0 +1,70 @@
+<?php
+require_once __DIR__ . '/auth.php';
+$active = 'service-cats';
+$page_title = 'Категории услуг';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['act'] ?? '') === 'add') {
+    $pdo->prepare("INSERT INTO service_cats (name, slug, icon, description, `order`, published)
+                   VALUES ('Новая категория', ?, '', '', 999, 0)")
+        ->execute(['novaya-kategoriya-' . time()]);
+    header('Location: /admin/service-cats.php');
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['act'] ?? '') === 'delete') {
+    $pdo->prepare("DELETE FROM service_cats WHERE id = ?")->execute([(int)($_POST['rid'] ?? 0)]);
+    header('Location: /admin/service-cats.php');
+    exit;
+}
+
+$items = $pdo->query("SELECT * FROM service_cats ORDER BY `order`, id")->fetchAll();
+require_once __DIR__ . '/header.php';
+?>
+<div class="admin-header">
+  <h1>Категории услуг <span class="muted" style="font-size:15px">(<?= count($items) ?>)</span></h1>
+  <div style="display:flex;gap:12px;align-items:center">
+    <div class="admin-search"><input type="text" id="searchInput" placeholder="Поиск…"></div>
+    <form method="post"><input type="hidden" name="act" value="add"><button class="btn-add" type="submit">+ Добавить категорию</button></form>
+  </div>
+</div>
+
+<table class="admin-table" id="adminTable" data-table="service_cats">
+  <thead>
+    <tr>
+      <th style="width:22%">Название</th>
+      <th style="width:20%">Slug (адрес)</th>
+      <th style="width:60px">Иконка</th>
+      <th>Описание</th>
+      <th>Опубликовано</th>
+      <th>Порядок</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <?php foreach ($items as $it): ?>
+    <tr data-id="<?= (int)$it['id'] ?>">
+      <td><input type="text" name="name" value="<?= e($it['name']) ?>"></td>
+      <td><input type="text" name="slug" value="<?= e($it['slug']) ?>"></td>
+      <td><input type="text" name="icon" style="width:52px;text-align:center" value="<?= e($it['icon']) ?>"></td>
+      <td><input type="text" name="description" value="<?= e($it['description']) ?>"></td>
+      <td><label class="toggle"><input type="checkbox" name="published" <?= $it['published'] ? 'checked' : '' ?>><span class="toggle-slider"></span></label></td>
+      <td>
+        <div class="row-order">
+          <button type="button" data-dir="up">↑</button>
+          <button type="button" data-dir="down">↓</button>
+          <input type="number" name="order" class="w-sm" value="<?= (int)$it['order'] ?>">
+        </div>
+      </td>
+      <td>
+        <form method="post" style="display:inline" onsubmit="return confirm('Удалить категорию? Услуги не удалятся, но останутся без категории.')">
+          <input type="hidden" name="rid" value="<?= (int)$it['id'] ?>">
+          <input type="hidden" name="act" value="delete">
+          <button class="btn-danger" type="submit">Удалить</button>
+        </form>
+      </td>
+    </tr>
+    <?php endforeach; ?>
+  </tbody>
+</table>
+
+<button class="btn-save" id="saveBtn">Сохранить</button>
+<?php require_once __DIR__ . '/footer.php'; ?>

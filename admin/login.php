@@ -9,6 +9,7 @@ if (!empty($_SESSION['admin_id'])) {
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
     
@@ -36,6 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="login-page">
 <form class="login-card" method="post">
+  <?= csrf_field() ?>
   <h1><?= e(SITE_NAME) ?> CMS</h1>
   <p class="login-sub">Вход для администратора</p>
   <?php if ($error): ?><p class="login-err"><?= e($error) ?></p><?php endif; ?>

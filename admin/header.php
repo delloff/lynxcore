@@ -6,6 +6,7 @@
 <title><?= e(($page_title ?? 'Панель управления') . ' — ' . SITE_NAME . ' CMS') ?></title>
 <link rel="stylesheet" href="/admin/css/admin.css">
 <link href="https://fonts.googleapis.com/css2?family=Tektur:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="csrf" content="<?= e(csrf_token()) ?>">
 </head>
 <body>
 <aside class="sidebar">
@@ -18,6 +19,7 @@
     <a href="/admin/price-extra.php" class="sidebar-item <?= $active === 'price-extra' ? 'active' : '' ?>">➕ Допы</a>
     <a href="/admin/price-other.php" class="sidebar-item <?= $active === 'price-other' ? 'active' : '' ?>">⋯ Прочее</a>
     <div class="sidebar-section">Содержание сайта</div>
+    <a href="/admin/service-cats.php" class="sidebar-item <?= $active === 'service-cats' ? 'active' : '' ?>">🗂 Категории услуг</a>
     <a href="/admin/services.php" class="sidebar-item <?= $active === 'services' ? 'active' : '' ?>">🛠 Услуги</a>
     <a href="/admin/pages.php" class="sidebar-item <?= $active === 'pages' ? 'active' : '' ?>">📄 Инфо</a>
     <a href="/admin/reviews.php" class="sidebar-item <?= $active === 'reviews' ? 'active' : '' ?>">⭐ Отзывы</a>

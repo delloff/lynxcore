@@ -4,6 +4,18 @@ const saveBtn = document.getElementById('saveBtn');
 const searchInput = document.getElementById('searchInput');
 const toast = document.getElementById('toast');
 
+// CSRF: токен из meta-тега
+const CSRF = document.querySelector('meta[name="csrf"]')?.content || '';
+
+// Автоматически добавляем токен во все POST-формы админки
+document.querySelectorAll('form[method="post"]').forEach(f => {
+  if (!f.querySelector('input[name=csrf_token]')) {
+    const i = document.createElement('input');
+    i.type = 'hidden'; i.name = 'csrf_token'; i.value = CSRF;
+    f.appendChild(i);
+  }
+});
+
 function showToast(msg, ok = true) {
   toast.textContent = msg;
   toast.style.borderColor = ok ? 'var(--toggle)' : '#c96a5a';
@@ -73,7 +85,7 @@ if (saveBtn && table) {
       const res = await fetch('/admin/api/save.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ table: table.dataset.table, rows })
+        body: JSON.stringify({ table: table.dataset.table, rows, csrf_token: CSRF })
       });
       const j = await res.json();
       if (j.ok) {

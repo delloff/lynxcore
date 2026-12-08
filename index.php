@@ -1,5 +1,5 @@
 <?php
-// D:\laragon\www\balkonika\index.php
+// D:\laragon\www\balkonika\core\index.php
 
 require_once __DIR__ . '/includes/functions.php';
 
@@ -16,7 +16,7 @@ if ($url === '' || $url === '/') {
     $calc_data = get_calc_data();
     $before_after = get_first_before_after();
     $site = get_site_settings();
-    
+
     require_once THEME_DIR . '/templates/header.php';
     require_once THEME_DIR . '/templates/home.php';
     require_once THEME_DIR . '/templates/footer.php';
@@ -26,43 +26,43 @@ if ($url === '' || $url === '/') {
 // --- Обработчик формы заявки ---
 if ($url === '/callback' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
-    
+
     $name = trim($_POST['name'] ?? '');
     $phone = trim($_POST['phone'] ?? '');
     $comment = trim($_POST['comment'] ?? '');
     $type = trim($_POST['type'] ?? '');
-    
+
     if ($type) {
         $comment = ($comment ? $comment . "\n" : '') . 'Тип работ: ' . $type;
     }
-    
+
     // Валидация телефона
     $digits = preg_replace('/\D/', '', $phone);
     if (strlen($digits) < 12) {
         echo json_encode(['ok' => false, 'error' => 'Укажите корректный телефон']);
         exit;
     }
-    
+
     // Сохраняем в БД
     $stmt = $pdo->prepare("
         INSERT INTO requests (name, phone, comment, created_at, processed)
         VALUES (?, ?, ?, NOW(), 0)
     ");
     $stmt->execute([$name, $phone, $comment]);
-    
+
     // Отправка в Telegram (если настроен)
     $settings = get_site_settings();
     $token = $settings['telegram_token'] ?? '';
     $chat_id = $settings['telegram_chat_id'] ?? '';
-    
+
     if ($token && $chat_id) {
-        $text = "🔔 Новая заявка (balkonika.by)\n";
+        $text = "🔔 Новая заявка (" . SITE_DOMAIN . ")\n";
         $text .= "👤 Имя: " . ($name ?: '—') . "\n";
         $text .= "📞 Телефон: " . $phone;
         if ($comment) {
             $text .= "\n💬 " . $comment;
         }
-        
+
         $url_tg = "https://api.telegram.org/bot{$token}/sendMessage";
         $ch = curl_init();
         curl_setopt_array($ch, [
@@ -76,7 +76,7 @@ if ($url === '/callback' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         curl_exec($ch);
         curl_close($ch);
     }
-    
+
     echo json_encode(['ok' => true]);
     exit;
 }
@@ -84,13 +84,13 @@ if ($url === '/callback' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 // --- Страница услуг (список) ---
 if ($url === '/uslugi') {
     $categories = [];
-    $cats = $pdo->query("SELECT * FROM service_cats ORDER BY `order`, id");
+    $cats = $pdo->query("SELECT * FROM service_cats WHERE published = 1 ORDER BY `order`, id");
     foreach ($cats->fetchAll() as $cat) {
         $svcs = $pdo->prepare("SELECT * FROM services WHERE category = ? AND published = 1 ORDER BY `order`, id");
         $svcs->execute([$cat['name']]);
         $categories[] = ['cat' => $cat, 'services' => $svcs->fetchAll()];
     }
-    
+
     require_once THEME_DIR . '/templates/header.php';
     require_once THEME_DIR . '/templates/services.php';
     require_once THEME_DIR . '/templates/footer.php';
@@ -102,7 +102,7 @@ if ($url === '/prices') {
     $balcon = $pdo->query("SELECT * FROM price_balcon WHERE published = 1 ORDER BY `order`, id")->fetchAll();
     $loggia = $pdo->query("SELECT * FROM price_loggia WHERE published = 1 ORDER BY `order`, id")->fetchAll();
     $extras = $pdo->query("SELECT * FROM price_extra WHERE published = 1 ORDER BY `order`, id")->fetchAll();
-    
+
     require_once THEME_DIR . '/templates/header.php';
     require_once THEME_DIR . '/templates/prices.php';
     require_once THEME_DIR . '/templates/footer.php';
@@ -116,7 +116,7 @@ if ($url === '/gallery') {
         FROM gallery_cats gc ORDER BY gc.`order`, gc.id
     ")->fetchAll();
     $gallery_images = $pdo->query("SELECT * FROM gallery_images ORDER BY `order`, id")->fetchAll();
-    
+
     require_once THEME_DIR . '/templates/header.php';
     require_once THEME_DIR . '/templates/gallery.php';
     require_once THEME_DIR . '/templates/footer.php';
@@ -125,47 +125,48 @@ if ($url === '/gallery') {
 
 // --- Динамическая страница: /<категория>/<услуга>/ или /<slug>/ ---
 $path_parts = array_filter(explode('/', trim($url, '/')));
+$category = null;
+$service = null;
 
 if (count($path_parts) === 2) {
     [$cat_slug, $svc_slug] = $path_parts;
-    
+
     // /gallery/<slug>/ — рубрика галереи
     if ($cat_slug === 'gallery') {
         $gc_stmt = $pdo->prepare("SELECT * FROM gallery_cats WHERE slug = ? LIMIT 1");
         $gc_stmt->execute([$svc_slug]);
         $gallery_category = $gc_stmt->fetch();
-        
+
         if ($gallery_category) {
             $gi_stmt = $pdo->prepare("SELECT * FROM gallery_images WHERE category = ? ORDER BY `order`, id");
             $gi_stmt->execute([$gallery_category['name']]);
             $gallery_images = $gi_stmt->fetchAll();
-            
+
             require_once THEME_DIR . '/templates/header.php';
             require_once THEME_DIR . '/templates/gallery_category.php';
             require_once THEME_DIR . '/templates/footer.php';
             exit;
         }
     }
-    
+
     // /<category>/<service>/
-    
-    $cat_stmt = $pdo->prepare("SELECT * FROM service_cats WHERE slug = ? LIMIT 1");
+    $cat_stmt = $pdo->prepare("SELECT * FROM service_cats WHERE slug = ? AND published = 1 LIMIT 1");
     $cat_stmt->execute([$cat_slug]);
     $category = $cat_stmt->fetch();
-    
+
     if ($category) {
         $svc_stmt = $pdo->prepare("
-            SELECT * FROM services 
-            WHERE slug = ? AND category = ? AND published = 1 
+            SELECT * FROM services
+            WHERE slug = ? AND category = ? AND published = 1
             LIMIT 1
         ");
         $svc_stmt->execute([$svc_slug, $category['name']]);
         $service = $svc_stmt->fetch();
-        
+
         if ($service) {
-            $page_title = $service['title'] . ' — Балконика';
+            $page_title = $service['title'] . ' — ' . SITE_NAME;
             $page_desc = $service['short'];
-            
+
             require_once THEME_DIR . '/templates/header.php';
             require_once THEME_DIR . '/templates/service_detail.php';
             require_once THEME_DIR . '/templates/footer.php';
@@ -176,40 +177,40 @@ if (count($path_parts) === 2) {
 
 if (count($path_parts) === 1) {
     $slug = $path_parts[0];
-    
+
     // Пробуем как категорию услуг
-    $cat_stmt = $pdo->prepare("SELECT * FROM service_cats WHERE slug = ? LIMIT 1");
+    $cat_stmt = $pdo->prepare("SELECT * FROM service_cats WHERE slug = ? AND published = 1 LIMIT 1");
     $cat_stmt->execute([$slug]);
     $category = $cat_stmt->fetch();
-    
+
     if ($category) {
         $svcs = $pdo->prepare("SELECT * FROM services WHERE category = ? AND published = 1 ORDER BY `order`, id");
         $svcs->execute([$category['name']]);
         $services = $svcs->fetchAll();
-        
+
         if (count($services) === 1) {
             $service = $services[0];
-            $page_title = $service['title'] . ' — Балконика';
-            
+            $page_title = $service['title'] . ' — ' . SITE_NAME;
+
             require_once THEME_DIR . '/templates/header.php';
             require_once THEME_DIR . '/templates/service_detail.php';
             require_once THEME_DIR . '/templates/footer.php';
             exit;
         }
-        
-        $page_title = $category['name'] . ' — Балконика';
-        
+
+        $page_title = $category['name'] . ' — ' . SITE_NAME;
+
         require_once THEME_DIR . '/templates/header.php';
         require_once THEME_DIR . '/templates/category.php';
         require_once THEME_DIR . '/templates/footer.php';
         exit;
     }
-    
+
     // Пробуем как обычную страницу
     $page = get_page_by_slug($slug);
     if ($page) {
-        $page_title = $page['title'] . ' — Балконика';
-        
+        $page_title = $page['title'] . ' — ' . SITE_NAME;
+
         require_once THEME_DIR . '/templates/header.php';
         require_once THEME_DIR . '/templates/page.php';
         require_once THEME_DIR . '/templates/footer.php';
@@ -219,6 +220,9 @@ if (count($path_parts) === 1) {
 
 // --- sitemap.xml ---
 if ($url === '/sitemap.xml') {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
     header('Content-Type: application/xml; charset=UTF-8');
     $base = 'http://' . $_SERVER['HTTP_HOST'];
     $items = [
@@ -227,7 +231,7 @@ if ($url === '/sitemap.xml') {
         ['/prices/', '0.8', 'monthly'],
         ['/gallery/', '0.8', 'weekly'],
     ];
-    foreach ($pdo->query("SELECT slug FROM service_cats ORDER BY `order`, id")->fetchAll() as $c) {
+    foreach ($pdo->query("SELECT slug FROM service_cats WHERE published = 1 ORDER BY `order`, id")->fetchAll() as $c) {
         $items[] = ['/' . $c['slug'] . '/', '0.9', 'monthly'];
     }
     foreach ($pdo->query("SELECT s.slug, sc.slug AS cslug FROM services s LEFT JOIN service_cats sc ON s.category = sc.name WHERE s.published = 1")->fetchAll() as $s) {
