@@ -31,9 +31,9 @@
     <a href="/admin/stats.php" class="sidebar-item <?= $active === 'stats' ? 'active' : '' ?>">📈 Статистика</a>
     <div class="sidebar-section">Настройки</div>
     <a href="/admin/settings.php" class="sidebar-item <?= $active === 'settings' ? 'active' : '' ?>">⚙️ Настройки сайта</a>
-    <a href="/admin/logout.php" class="sidebar-item logout">🚪 Выход</a>
   </nav>
-  <div class="sidebar-core" title="Версия ядра lynxcore">
+  <a href="/admin/logout.php" class="sidebar-logout">🚪 Выход</a>
+  <div class="sidebar-core">
     <img class="core-lynx" src="/admin/images/lynx.png" alt="lynxcore">
     <span>lynxcore v<?= e(CORE_VERSION) ?></span>
   </div>

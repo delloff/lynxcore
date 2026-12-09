@@ -5,7 +5,8 @@ $page_title = 'Инфо-страницы';
 
 // Удалить страницу
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['act'] ?? '') === 'delete') {
-    $pdo->prepare("DELETE FROM pages WHERE id = ?")->execute([(int)($_POST['rid'] ?? 0)]);
+    $pdo->prepare("DELETE FROM pages WHERE id = ? AND slug NOT IN ('home','uslugi','prices','gallery')")
+        ->execute([(int)($_POST['rid'] ?? 0)]);
     header('Location: /admin/pages.php');
     exit;
 }
@@ -33,7 +34,6 @@ require_once __DIR__ . '/header.php';
   <thead>
     <tr>
       <th style="width:28%">Заголовок</th>
-      <th style="width:24%">Slug (адрес)</th>
       <th>В меню</th>
       <th>Опубликовано</th>
       <th>Порядок в меню</th>
@@ -44,17 +44,28 @@ require_once __DIR__ . '/header.php';
     <?php foreach ($items as $it): ?>
     <tr data-id="<?= (int)$it['id'] ?>">
       <td><input type="text" name="title" value="<?= e($it['title']) ?>"></td>
-      <td><input type="text" name="slug" value="<?= e($it['slug']) ?>"></td>
-      <td><label class="toggle"><input type="checkbox" name="show_in_menu" <?= $it['show_in_menu'] ? 'checked' : '' ?>><span class="toggle-slider"></span></label></td>
+      <td>
+        <?php if (in_array($it['slug'], ['home','uslugi','prices','gallery'], true)): ?>
+        <span class="muted" style="font-size:12px">— в шапке —</span>
+        <?php else: ?>
+        <label class="toggle"><input type="checkbox" name="show_in_menu" <?= $it['show_in_menu'] ? 'checked' : '' ?>><span class="toggle-slider"></span></label>
+        <?php endif; ?>
+      </td>
       <td><label class="toggle"><input type="checkbox" name="published" <?= $it['published'] ? 'checked' : '' ?>><span class="toggle-slider"></span></label></td>
       <td><input type="number" name="menu_order" class="w-sm" value="<?= (int)$it['menu_order'] ?>"></td>
       <td style="white-space:nowrap">
-        <a class="btn-add" style="text-decoration:none" href="/admin/page-edit.php?id=<?= (int)$it['id'] ?>">✏️ Контент</a>
-        <form method="post" style="display:inline" onsubmit="return confirm('Удалить страницу?')">
+        <?php $reserved = in_array($it['slug'], ['home','uslugi','prices','gallery'], true); ?>
+        <a href="/<?= e($it['slug']) ?>/" target="_blank" class="action-icon" title="Просмотр">👁</a>
+        <a href="/admin/page-edit.php?id=<?= (int)$it['id'] ?>" class="action-icon" title="Редактировать">✏️</a>
+        <?php if (!$reserved): ?>
+        <form method="post" style="display:inline" data-confirm="Удалить страницу <b>«<?= e($it['title']) ?>»</b> безвозвратно?">
           <input type="hidden" name="rid" value="<?= (int)$it['id'] ?>">
           <input type="hidden" name="act" value="delete">
-          <button class="btn-danger" type="submit">Удалить</button>
+          <button type="submit" class="action-icon action-delete" title="Удалить">🗑</button>
         </form>
+        <?php else: ?>
+        <span class="action-icon action-disabled" title="Нельзя удалить">🗑</span>
+        <?php endif; ?>
       </td>
     </tr>
     <?php endforeach; ?>

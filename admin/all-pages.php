@@ -1,5 +1,18 @@
 <?php
 require_once __DIR__ . '/auth.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['act'] ?? '') === 'delete') {
+    $type = $_POST['type'] ?? '';
+    $id = (int)($_POST['id'] ?? 0);
+    if ($type === 'svc') {
+        $pdo->prepare("DELETE FROM services WHERE id = ?")->execute([$id]);
+    } elseif ($type === 'cat') {
+        $pdo->prepare("DELETE FROM service_cats WHERE id = ?")->execute([$id]);
+    } elseif ($type === 'page') {
+        $pdo->prepare("DELETE FROM pages WHERE id = ? AND slug NOT IN ('home','uslugi','prices','gallery')")->execute([$id]);
+    }
+    header('Location: /admin/all-pages.php');
+    exit;
+}
 $active = 'all-pages';
 $tab = $_GET['tab'] ?? '';
 $page_title = 'Страницы';
@@ -12,7 +25,7 @@ foreach ($pdo->query("SELECT s.id,s.title,s.slug,s.published,sc.slug AS cslug FR
     $rows[] = ['type'=>'svc','id'=>(int)$s['id'],'title'=>$s['title'],'url'=>'/'.($s['cslug']?:'usluga').'/'.$s['slug'].'/','published'=>(int)$s['published'],'edit'=>'/admin/service-edit.php?id='.$s['id']];
 }
 foreach ($pdo->query("SELECT id,title,slug,published FROM pages ORDER BY menu_order,id")->fetchAll() as $p) {
-    $rows[] = ['type'=>'page','id'=>(int)$p['id'],'title'=>$p['title'],'url'=>'/'.$p['slug'].'/','published'=>(int)$p['published'],'edit'=>'/admin/page-edit.php?id='.$p['id']];
+    $rows[] = ['type'=>'page','id'=>(int)$p['id'],'title'=>$p['title'],'url'=>'/'.$p['slug'].'/','slug'=>$p['slug'],'published'=>(int)$p['published'],'edit'=>'/admin/page-edit.php?id='.$p['id']];
 }
 
 $seoMap = [];
@@ -22,7 +35,9 @@ foreach ($pdo->query("SELECT entity_type,entity_id,meta_title,meta_desc FROM seo
 $typeToSeo = ['cat'=>'service_cat','svc'=>'service','page'=>'page'];
 foreach ($rows as &$r) {
     $m = $seoMap[$typeToSeo[$r['type']] . ':' . $r['id']] ?? null;
-    $r['seo'] = $m ? '✓' : '—';
+    $r['seo_title'] = !empty($m['meta_title']) ? '✓' : '—';
+    $r['seo_desc']  = !empty($m['meta_desc'])  ? '✓' : '—';
+    $r['updated_at'] = $m['updated_at'] ?? null;
 }
 unset($r);
 foreach ($rows as &$r) {
@@ -69,9 +84,11 @@ require_once __DIR__ . '/header.php';
       <th style="width:130px">Тип</th>
       <th style="width:30%">Название</th>
       <th>URL</th>
-      <th style="width:60px">SEO</th>
+      <th style="width:60px">Title</th>
+      <th style="width:60px">Desc</th>
+      <th style="width:110px">Изменено</th>
       <th style="width:110px">Статус</th>
-      <th style="width:140px"></th>
+      <th style="width:120px"></th>
     </tr>
   </thead>
   <tbody>
@@ -80,9 +97,25 @@ require_once __DIR__ . '/header.php';
       <td><span class="muted"><?= $labels[$r['type']] ?></span></td>
       <td><b><?= e($r['title']) ?></b></td>
       <td><span class="muted" style="font-size:13px"><?= e($r['url']) ?></span></td>
-      <td><?= $r['seo'] === '✓' ? '<span style="color:var(--toggle)">✓</span>' : '<span class="muted">—</span>' ?></td>
+      <td><?= $r['seo_title'] === '✓' ? '<span style="color:var(--toggle)">✓</span>' : '<span class="muted">—</span>' ?></td>
+      <td><?= $r['seo_desc'] === '✓' ? '<span style="color:var(--toggle)">✓</span>' : '<span class="muted">—</span>' ?></td>
+      <td><span class="muted" style="font-size:13px"><?= $r['updated_at'] ? date('d.m.Y', strtotime($r['updated_at'])) : '—' ?></span></td>
       <td><?= $r['published'] ? '<span style="color:var(--toggle)">опубл.</span>' : '<span class="muted">черновик</span>' ?></td>
-      <td style="white-space:nowrap"><a class="btn-add" style="text-decoration:none;white-space:nowrap" href="<?= e($r['edit']) ?>"><?= $r['type'] === 'sys' ? '🔍 SEO' : '✏️ Изменить' ?></a></td>
+      <td style="white-space:nowrap">
+        <a href="<?= e($r['url']) ?>" target="_blank" class="action-icon" title="Просмотр">👁</a>
+        <a href="<?= e($r['edit']) ?>" class="action-icon" title="Редактировать">✏️</a>
+        <?php $reserved = ($r['type'] === 'page' && in_array($r['slug'] ?? '', ['home','uslugi','prices','gallery'], true)); ?>
+        <?php if (!$reserved): ?>
+        <form method="post" style="display:inline" data-confirm="Удалить <b>«<?= e($r['title']) ?>»</b> безвозвратно?">
+          <input type="hidden" name="act" value="delete">
+          <input type="hidden" name="type" value="<?= $r['type'] ?>">
+          <input type="hidden" name="id" value="<?= $r['id'] ?>">
+          <button type="submit" class="action-icon action-delete" title="Удалить">🗑</button>
+        </form>
+        <?php else: ?>
+        <span class="action-icon action-disabled" title="Нельзя удалить">🗑</span>
+        <?php endif; ?>
+      </td>
     </tr>
     <?php endforeach; ?>
   </tbody>

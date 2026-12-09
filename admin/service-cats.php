@@ -39,7 +39,6 @@ require_once __DIR__ . '/header.php';
   <thead>
     <tr>
       <th style="width:22%">Название</th>
-      <th style="width:20%">Slug (адрес)</th>
       <th style="width:60px">Иконка</th>
       <th>Описание</th>
       <th>Опубликовано</th>
@@ -51,7 +50,6 @@ require_once __DIR__ . '/header.php';
     <?php foreach ($items as $it): ?>
     <tr data-id="<?= (int)$it['id'] ?>">
       <td><input type="text" name="name" value="<?= e($it['name']) ?>"></td>
-      <td><input type="text" name="slug" value="<?= e($it['slug']) ?>"></td>
       <td><input type="text" name="icon" style="width:52px;text-align:center" value="<?= e($it['icon']) ?>"></td>
       <td><input type="text" name="description" value="<?= e($it['description']) ?>"></td>
       <td><label class="toggle"><input type="checkbox" name="published" <?= $it['published'] ? 'checked' : '' ?>><span class="toggle-slider"></span></label></td>
@@ -62,12 +60,13 @@ require_once __DIR__ . '/header.php';
           <input type="number" name="order" class="w-sm" value="<?= (int)$it['order'] ?>">
         </div>
       </td>
-      <td>
-        <a class="btn-add" style="text-decoration:none;margin-right:8px" href="/admin/service-cat-edit.php?id=<?= (int)$it['id'] ?>">✏️ Изменить</a>
-        <form method="post" style="display:inline" onsubmit="return confirm('Удалить категорию? Услуги не удалятся, но останутся без категории.')">
+      <td style="white-space:nowrap">
+        <a href="/<?= e($it['slug']) ?>/" target="_blank" class="action-icon" title="Просмотр">👁</a>
+        <a href="/admin/service-cat-edit.php?id=<?= (int)$it['id'] ?>" class="action-icon" title="Редактировать">✏️</a>
+        <form method="post" style="display:inline" data-confirm="Удалить категорию <b>«<?= e($it['name']) ?>»</b>?<br>Услуги внутри этой категории не удалятся, но останутся без категории.">
           <input type="hidden" name="rid" value="<?= (int)$it['id'] ?>">
           <input type="hidden" name="act" value="delete">
-          <button class="btn-danger" type="submit">Удалить</button>
+          <button type="submit" class="action-icon action-delete" title="Удалить">🗑</button>
         </form>
       </td>
     </tr>

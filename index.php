@@ -276,4 +276,8 @@ if ($url === '/sitemap.xml') {
 
 // --- 404 ---
 http_response_code(404);
-echo '<h1>404 — Страница не найдена</h1><a href="/">На главную</a>';
+$site = get_site_settings();
+require_once THEME_DIR . '/templates/header.php';
+require_once THEME_DIR . '/templates/404.php';
+require_once THEME_DIR . '/templates/footer.php';
+exit;

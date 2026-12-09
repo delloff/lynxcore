@@ -68,11 +68,12 @@ require_once __DIR__ . '/header.php';
         </div>
       </td>
       <td style="white-space:nowrap">
-        <a class="btn-add" style="text-decoration:none" href="/admin/service-edit.php?id=<?= (int)$it['id'] ?>">✏️ Изменить</a>
-        <form method="post" style="display:inline" onsubmit="return confirm('Удалить услугу «<?= e($it['title']) ?>» безвозвратно?')">
+        <a href="/<?= e($it['category'] ?: 'usluga') ?>/<?= e($it['slug']) ?>/" target="_blank" class="action-icon" title="Просмотр">👁</a>
+        <a href="/admin/service-edit.php?id=<?= (int)$it['id'] ?>" class="action-icon" title="Редактировать">✏️</a>
+        <form method="post" style="display:inline" data-confirm="Удалить услугу <b>«<?= e($it['title']) ?>»</b> безвозвратно?">
           <input type="hidden" name="rid" value="<?= (int)$it['id'] ?>">
           <input type="hidden" name="act" value="delete">
-          <button class="btn-danger" type="submit">Удалить</button>
+          <button type="submit" class="action-icon action-delete" title="Удалить">🗑</button>
         </form>
       </td>
     </tr>

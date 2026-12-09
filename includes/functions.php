@@ -16,7 +16,7 @@ function get_site_settings(): array {
 /** Страницы для меню */
 function get_menu_pages(): array {
     global $pdo;
-    return $pdo->query("SELECT * FROM pages WHERE published = 1 AND show_in_menu = 1 ORDER BY menu_order, title")->fetchAll();
+    return $pdo->query("SELECT * FROM pages WHERE published = 1 AND show_in_menu = 1 AND slug NOT IN ('home','uslugi','prices','gallery') ORDER BY menu_order, title")->fetchAll();
 }
 
 /** Категории услуг + счётчик услуг в каждой */
