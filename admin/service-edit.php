@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($slug === '') {
         $slug = trim(strtolower(preg_replace('/[^a-z0-9]+/i', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $title))), '-');
     }
-    $category = $svc['category'];   // категория назначается в списке услуг
+    $category = $_POST['category'] ?? '';
     $short    = trim($_POST['short'] ?? '');
     $content  = $_POST['content'] ?? '';
     $showHome = isset($_POST['show_on_home']) ? 1 : 0;
@@ -75,6 +75,14 @@ require_once __DIR__ . '/header.php';
     <div class="edit-col">
       <label>Название<input type="text" name="title" value="<?= e($svc['title']) ?>" required></label>
       <label>Slug (адрес страницы)<input type="text" name="slug" value="<?= e($svc['slug']) ?>" placeholder="пусто = сгенерируется из названия"></label>
+      <label>Категория
+        <select name="category">
+          <option value="">— без категории —</option>
+          <?php foreach ($cats as $c): ?>
+          <option value="<?= e($c) ?>" <?= $svc['category'] === $c ? 'selected' : '' ?>><?= e($c) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
     </div>
     <div class="edit-col">
       <label>Фото услуги

@@ -13,7 +13,7 @@ if (-not $diff) {
 $version = "0.0.0"
 if (Test-Path version.php) {
     $raw = Get-Content version.php -Raw
-    if ($raw -match "([0-9]+\.[0-9]+\.[0-9]+)") { $version = $Matches[1] }
+    if ($raw -match "return\s+'([0-9]+\.[0-9]+\.[0-9]+)'") { $version = $Matches[1] }
 }
 
 if ($msg -eq "") { $msg = "авто-коммит ядра" }
