@@ -3,19 +3,11 @@ require_once __DIR__ . '/auth.php';
 $active = 'services';
 $page_title = 'Услуги';
 
-
-// Удалить услугу (+ её фото с диска)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['act'] ?? '') === 'delete') {
-    $id = (int)($_POST['rid'] ?? 0);
-    $stmt = $pdo->prepare("SELECT image FROM services WHERE id = ?");
-    $stmt->execute([$id]);
-    $img = $stmt->fetchColumn();
-    if ($img && is_file(UPLOADS_DIR . '/services/' . $img)) @unlink(UPLOADS_DIR . '/services/' . $img);
-    $pdo->prepare("DELETE FROM services WHERE id = ?")->execute([$id]);
+    $pdo->prepare("DELETE FROM services WHERE id = ?")->execute([(int)($_POST['rid'] ?? 0)]);
     header('Location: /admin/services.php');
     exit;
 }
-
 
 $items = $pdo->query("SELECT * FROM services ORDER BY `order`, id")->fetchAll();
 $cats  = $pdo->query("SELECT name FROM service_cats ORDER BY `order`, id")->fetchAll(PDO::FETCH_COLUMN);
@@ -23,7 +15,13 @@ require_once __DIR__ . '/header.php';
 ?>
 <div class="admin-header">
   <h1>Услуги <span class="muted" style="font-size:15px">(<?= count($items) ?>)</span></h1>
-  <div style="display:flex;gap:12px;align-items:center">
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <select id="catFilter" style="padding:9px 12px;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:8px;font-family:inherit">
+      <option value="">Все категории</option>
+      <?php foreach ($cats as $c): ?>
+      <option value="<?= e($c) ?>"><?= e($c) ?></option>
+      <?php endforeach; ?>
+    </select>
     <div class="admin-search"><input type="text" id="searchInput" placeholder="Поиск…"></div>
     <a class="btn-add" style="text-decoration:none" href="/admin/service-edit.php?new=1">+ Добавить услугу</a>
   </div>
@@ -32,20 +30,17 @@ require_once __DIR__ . '/header.php';
 <table class="admin-table" id="adminTable" data-table="services">
   <thead>
     <tr>
-      <th style="width:24%">Название</th>
-      <th style="width:16%">Категория</th>
-      <th style="width:26%">Короткое описание</th>
+      <th style="width:18%">Категория</th>
+      <th style="width:26%">Название</th>
       <th>На главной</th>
       <th>Опубликовано</th>
       <th>Порядок</th>
-      <th></th>
       <th></th>
     </tr>
   </thead>
   <tbody>
     <?php foreach ($items as $it): ?>
-    <tr data-id="<?= (int)$it['id'] ?>">
-      <td><input type="text" name="title" value="<?= e($it['title']) ?>"></td>
+    <tr data-id="<?= (int)$it['id'] ?>" data-category="<?= e($it['category']) ?>">
       <td>
         <select name="category">
           <option value="">— без категории —</option>
@@ -54,7 +49,7 @@ require_once __DIR__ . '/header.php';
           <?php endforeach; ?>
         </select>
       </td>
-      <td><input type="text" name="short" value="<?= e($it['short']) ?>"></td>
+      <td><input type="text" name="title" value="<?= e($it['title']) ?>"></td>
       <td><label class="toggle"><input type="checkbox" name="show_on_home" <?= $it['show_on_home'] ? 'checked' : '' ?>><span class="toggle-slider"></span></label></td>
       <td><label class="toggle"><input type="checkbox" name="published" <?= $it['published'] ? 'checked' : '' ?>><span class="toggle-slider"></span></label></td>
       <td>
@@ -65,8 +60,8 @@ require_once __DIR__ . '/header.php';
         </div>
       </td>
       <td style="white-space:nowrap">
-        <a class="btn-add" style="text-decoration:none" href="/admin/service-edit.php?id=<?= (int)$it['id'] ?>">✏️ Контент</a>
-        <form method="post" style="display:inline" onsubmit="return confirm('Удалить услугу вместе с её фото?')">
+        <a class="btn-add" style="text-decoration:none" href="/admin/service-edit.php?id=<?= (int)$it['id'] ?>">✏️ Изменить</a>
+        <form method="post" style="display:inline" onsubmit="return confirm('Удалить услугу «<?= e($it['title']) ?>» безвозвратно?')">
           <input type="hidden" name="rid" value="<?= (int)$it['id'] ?>">
           <input type="hidden" name="act" value="delete">
           <button class="btn-danger" type="submit">Удалить</button>
@@ -78,4 +73,18 @@ require_once __DIR__ . '/header.php';
 </table>
 
 <button class="btn-save" id="saveBtn">Сохранить</button>
+
+<script>
+(function(){
+  const sel = document.getElementById('catFilter');
+  if (!sel) return;
+  const rows = document.querySelectorAll('#adminTable tbody tr');
+  function apply(){
+    const v = sel.value;
+    rows.forEach(tr => tr.classList.toggle('cat-hidden', v !== '' && tr.dataset.category !== v));
+  }
+  sel.addEventListener('change', apply);
+  apply();
+})();
+</script>
 <?php require_once __DIR__ . '/footer.php'; ?>

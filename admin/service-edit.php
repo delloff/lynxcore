@@ -7,7 +7,6 @@ $id    = (int)($_GET['id'] ?? 0);
 $isNew = ($id === 0);
 
 if ($isNew) {
-    // Режим создания: записи в БД ещё нет
     $svc = ['id' => 0, 'title' => '', 'slug' => '', 'category' => '', 'short' => '',
             'content' => '', 'image' => '', 'show_on_home' => 0, 'published' => 0];
 } else {
@@ -25,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($slug === '') {
         $slug = trim(strtolower(preg_replace('/[^a-z0-9]+/i', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $title))), '-');
     }
-    $category = $_POST['category'] ?? '';
+    $category = $svc['category'];   // категория назначается в списке услуг
     $short    = trim($_POST['short'] ?? '');
     $content  = $_POST['content'] ?? '';
     $showHome = isset($_POST['show_on_home']) ? 1 : 0;
@@ -43,17 +42,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($isNew) {
-        // СОЗДАНИЕ записи — только сейчас
         $pdo->prepare("INSERT INTO services (title, slug, category, short, content, image, show_on_home, published, `order`)
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 999)")
             ->execute([$title, $slug, $category, $short, $content, $image, $showHome, $publ]);
-        header('Location: /admin/service-edit.php?id=' . $pdo->lastInsertId() . '&saved=1');
+        $newId = (int)$pdo->lastInsertId();
+        save_seo('service', $newId, $_POST['seo_title'] ?? '', $_POST['seo_desc'] ?? '');
+        header('Location: /admin/service-edit.php?id=' . $newId . '&saved=1');
         exit;
     }
 
-    // ОБНОВЛЕНИЕ существующей
     $pdo->prepare("UPDATE services SET title=?, slug=?, category=?, short=?, content=?, image=?, show_on_home=?, published=? WHERE id=?")
         ->execute([$title, $slug, $category, $short, $content, $image, $showHome, $publ, $id]);
+    save_seo('service', $id, $_POST['seo_title'] ?? '', $_POST['seo_desc'] ?? '');
     $msg = '✅ Сохранено';
     $stmt = $pdo->prepare("SELECT * FROM services WHERE id = ? LIMIT 1");
     $stmt->execute([$id]);
@@ -61,7 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $cats = $pdo->query("SELECT name FROM service_cats ORDER BY `order`, id")->fetchAll(PDO::FETCH_COLUMN);
-$page_title = ($isNew ? 'Новая услуга' : 'Услуга: ' . $svc['title']) . '';
+$seo  = $isNew ? ['meta_title' => '', 'meta_desc' => ''] : get_seo('service', (int)$svc['id']);
+$page_title = ($isNew ? 'Новая услуга' : 'Услуга: ' . $svc['title']) . ' — ' . SITE_NAME . ' CMS';
 require_once __DIR__ . '/header.php';
 ?>
 <div class="admin-header">
@@ -74,17 +75,6 @@ require_once __DIR__ . '/header.php';
     <div class="edit-col">
       <label>Название<input type="text" name="title" value="<?= e($svc['title']) ?>" required></label>
       <label>Slug (адрес страницы)<input type="text" name="slug" value="<?= e($svc['slug']) ?>" placeholder="пусто = сгенерируется из названия"></label>
-      <label>Категория
-        <select name="category">
-          <option value="">— без категории —</option>
-          <?php foreach ($cats as $c): ?>
-          <option value="<?= e($c) ?>" <?= $svc['category'] === $c ? 'selected' : '' ?>><?= e($c) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </label>
-      <label>Короткое описание (для карточки)<input type="text" name="short" value="<?= e($svc['short']) ?>"></label>
-      <label class="check-row"><input type="checkbox" name="show_on_home" <?= $svc['show_on_home'] ? 'checked' : '' ?>> Показывать на главной</label>
-      <label class="check-row"><input type="checkbox" name="published" <?= $svc['published'] ? 'checked' : '' ?>> Опубликовано</label>
     </div>
     <div class="edit-col">
       <label>Фото услуги
@@ -97,9 +87,43 @@ require_once __DIR__ . '/header.php';
       </label>
     </div>
   </div>
+
+  <div class="seo-box">
+    <div class="seo-box-grid">
+      <div>
+        <label>meta title
+          <input type="text" name="seo_title" id="seoTitle" value="<?= e($seo['meta_title']) ?>" maxlength="255">
+          <span class="seo-count" id="seoTitleCount"></span>
+        </label>
+        <label>meta description
+          <textarea name="seo_desc" id="seoDesc" rows="4" maxlength="500"><?= e($seo['meta_desc']) ?></textarea>
+          <span class="seo-count" id="seoDescCount"></span>
+        </label>
+      </div>
+      <div>
+        <div class="seo-box-head">🔍 SEO — так страницу увидят в поиске</div>
+        <div class="seo-preview" data-domain="<?= e(SITE_DOMAIN) ?>">
+          <div class="seo-p-title" id="seoPTitle"></div>
+          <div class="seo-p-url" id="seoPUrl"></div>
+          <div class="seo-p-desc" id="seoPDesc"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="edit-grid">
+    <div class="edit-col">
+      <label>Короткое описание (для карточки)<input type="text" name="short" value="<?= e($svc['short']) ?>"></label>
+      <label class="check-row"><input type="checkbox" name="show_on_home" <?= $svc['show_on_home'] ? 'checked' : '' ?>> Показывать на главной</label>
+      <label class="check-row"><input type="checkbox" name="published" <?= $svc['published'] ? 'checked' : '' ?>> Опубликовано</label>
+    </div>
+    <div class="edit-col"></div>
+  </div>
+
   <label>Контент страницы (HTML)
     <textarea name="content" rows="18"><?= e($svc['content']) ?></textarea>
   </label>
   <button class="btn-save" type="submit">Сохранить</button>
 </form>
+<script src="/admin/js/seo-live.js"></script>
 <?php require_once __DIR__ . '/footer.php'; ?>

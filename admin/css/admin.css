@@ -101,3 +101,19 @@ a{color:inherit}
 
 /* рысь ядра в сайдбаре */
 .core-lynx{width:24px;height:24px;object-fit:contain;flex-shrink:0}
+
+/* ===== SEO-блок в формах редактирования ===== */
+.seo-box{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin:16px 0}
+.seo-box-head{font-size:13px;color:var(--muted);margin-bottom:12px;letter-spacing:.03em}
+.seo-box-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+@media(max-width:980px){.seo-box-grid{grid-template-columns:1fr}}
+.seo-box label{position:relative;display:block;margin-bottom:14px}
+.seo-count{position:absolute;right:10px;top:8px;font-size:11px;color:var(--muted)}
+.seo-preview{background:var(--hover);border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-family:Arial,Helvetica,sans-serif}
+.seo-p-title{color:#8ab4f8;font-size:17px;line-height:1.3;margin-bottom:2px;word-break:break-word}
+.seo-p-url{color:#7cc28a;font-size:13px;margin-bottom:5px;word-break:break-all}
+.seo-p-desc{color:#bdc1c6;font-size:13px;line-height:1.45;word-break:break-word}
+.seo-box input[type=text],.seo-box textarea{width:100%}
+.cat-hidden{display:none !important}
+.seo-autogen{padding:7px 14px;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:6px;cursor:pointer;font-size:13px}
+.seo-autogen:hover{border-color:var(--toggle);color:var(--toggle)}

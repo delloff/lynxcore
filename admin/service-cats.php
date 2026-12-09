@@ -55,6 +55,7 @@ require_once __DIR__ . '/header.php';
         </div>
       </td>
       <td>
+        <a class="btn-add" style="text-decoration:none;margin-right:8px" href="/admin/service-cat-edit.php?id=<?= (int)$it['id'] ?>">✏️ Изменить</a>
         <form method="post" style="display:inline" onsubmit="return confirm('Удалить категорию? Услуги не удалятся, но останутся без категории.')">
           <input type="hidden" name="rid" value="<?= (int)$it['id'] ?>">
           <input type="hidden" name="act" value="delete">

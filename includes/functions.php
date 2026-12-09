@@ -186,3 +186,25 @@ function csrf_check(): void {
         exit('CSRF-проверка не пройдена. Обнови страницу и повтори.');
     }
 }
+
+// ===== SEO =====
+function get_seo(string $type, ?int $id = null): array {
+    global $pdo;
+    $stmt = $pdo->prepare("SELECT meta_title, meta_desc FROM seo_meta WHERE entity_type = ? AND entity_id <=> ?");
+    $stmt->execute([$type, $id]);
+    return $stmt->fetch() ?: ['meta_title' => '', 'meta_desc' => ''];
+}
+
+function save_seo(string $type, ?int $id, string $title, string $desc): void {
+    global $pdo;
+    $title = trim($title);
+    $desc  = trim($desc);
+    if ($title === '' && $desc === '') {
+        $pdo->prepare("DELETE FROM seo_meta WHERE entity_type = ? AND entity_id <=> ?")->execute([$type, $id]);
+    } else {
+        $pdo->prepare("INSERT INTO seo_meta (entity_type, entity_id, meta_title, meta_desc)
+                       VALUES (?, ?, ?, ?)
+                       ON DUPLICATE KEY UPDATE meta_title=VALUES(meta_title), meta_desc=VALUES(meta_desc)")
+            ->execute([$type, $id, $title, $desc]);
+    }
+}

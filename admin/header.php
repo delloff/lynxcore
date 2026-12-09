@@ -29,6 +29,7 @@
     <a href="/admin/before-after.php" class="sidebar-item <?= $active === 'before-after' ? 'active' : '' ?>">🔁 Слайдеры</a>
     <div class="sidebar-section">Заявки и статистика</div>
     <a href="/admin/requests.php" class="sidebar-item <?= $active === 'requests' ? 'active' : '' ?>">📞 Заявки</a>
+    <a href="/admin/seo.php" class="sidebar-item <?= $active === 'seo' ? 'active' : '' ?>">🔍 SEO</a>
     <a href="/admin/stats.php" class="sidebar-item <?= $active === 'stats' ? 'active' : '' ?>">📈 Статистика</a>
     <div class="sidebar-section">Настройки</div>
     <a href="/admin/settings.php" class="sidebar-item <?= $active === 'settings' ? 'active' : '' ?>">⚙️ Настройки сайта</a>
