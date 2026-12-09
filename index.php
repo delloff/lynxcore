@@ -16,7 +16,9 @@ if ($url === '' || $url === '/') {
     $calc_data = get_calc_data();
     $before_after = get_first_before_after();
     $site = get_site_settings();
-
+    $seo = get_seo('home');
+    $page_meta_title = $seo['meta_title'];
+    $page_meta_desc  = $seo['meta_desc'];
     require_once THEME_DIR . '/templates/header.php';
     require_once THEME_DIR . '/templates/home.php';
     require_once THEME_DIR . '/templates/footer.php';
@@ -91,6 +93,9 @@ if ($url === '/uslugi') {
         $categories[] = ['cat' => $cat, 'services' => $svcs->fetchAll()];
     }
 
+    $seo = get_seo('uslugi');
+    $page_meta_title = $seo['meta_title'];
+    $page_meta_desc  = $seo['meta_desc'];
     require_once THEME_DIR . '/templates/header.php';
     require_once THEME_DIR . '/templates/services.php';
     require_once THEME_DIR . '/templates/footer.php';
@@ -103,6 +108,9 @@ if ($url === '/prices') {
     $loggia = $pdo->query("SELECT * FROM price_loggia WHERE published = 1 ORDER BY `order`, id")->fetchAll();
     $extras = $pdo->query("SELECT * FROM price_extra WHERE published = 1 ORDER BY `order`, id")->fetchAll();
 
+    $seo = get_seo('prices');
+    $page_meta_title = $seo['meta_title'];
+    $page_meta_desc  = $seo['meta_desc'];
     require_once THEME_DIR . '/templates/header.php';
     require_once THEME_DIR . '/templates/prices.php';
     require_once THEME_DIR . '/templates/footer.php';
@@ -117,6 +125,9 @@ if ($url === '/gallery') {
     ")->fetchAll();
     $gallery_images = $pdo->query("SELECT * FROM gallery_images ORDER BY `order`, id")->fetchAll();
 
+    $seo = get_seo('gallery');
+    $page_meta_title = $seo['meta_title'];
+    $page_meta_desc  = $seo['meta_desc'];
     require_once THEME_DIR . '/templates/header.php';
     require_once THEME_DIR . '/templates/gallery.php';
     require_once THEME_DIR . '/templates/footer.php';
@@ -164,8 +175,9 @@ if (count($path_parts) === 2) {
         $service = $svc_stmt->fetch();
 
         if ($service) {
-            $page_title = $service['title'] . ' — ' . SITE_NAME;
-            $page_desc = $service['short'];
+            $seo = get_seo('service', (int)$service['id']);
+            $page_meta_title = $seo['meta_title'];
+            $page_meta_desc  = $seo['meta_desc'] ?: $service['short'];
 
             require_once THEME_DIR . '/templates/header.php';
             require_once THEME_DIR . '/templates/service_detail.php';
@@ -190,7 +202,9 @@ if (count($path_parts) === 1) {
 
         if (count($services) === 1) {
             $service = $services[0];
-            $page_title = $service['title'] . ' — ' . SITE_NAME;
+            $seo = get_seo('service', (int)$service['id']);
+            $page_meta_title = $seo['meta_title'];
+            $page_meta_desc  = $seo['meta_desc'] ?: $service['short'];
 
             require_once THEME_DIR . '/templates/header.php';
             require_once THEME_DIR . '/templates/service_detail.php';
@@ -198,7 +212,9 @@ if (count($path_parts) === 1) {
             exit;
         }
 
-        $page_title = $category['name'] . ' — ' . SITE_NAME;
+        $seo = get_seo('service_cat', (int)$category['id']);
+        $page_meta_title = $seo['meta_title'];
+        $page_meta_desc  = $seo['meta_desc'] ?: $category['description'];
 
         require_once THEME_DIR . '/templates/header.php';
         require_once THEME_DIR . '/templates/category.php';
@@ -209,7 +225,9 @@ if (count($path_parts) === 1) {
     // Пробуем как обычную страницу
     $page = get_page_by_slug($slug);
     if ($page) {
-        $page_title = $page['title'] . ' — ' . SITE_NAME;
+        $seo = get_seo('page', (int)$page['id']);
+        $page_meta_title = $seo['meta_title'];
+        $page_meta_desc  = $seo['meta_desc'];
 
         require_once THEME_DIR . '/templates/header.php';
         require_once THEME_DIR . '/templates/page.php';
