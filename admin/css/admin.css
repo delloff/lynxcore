@@ -117,3 +117,10 @@ a{color:inherit}
 .cat-hidden{display:none !important}
 .seo-autogen{padding:7px 14px;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:6px;cursor:pointer;font-size:13px}
 .seo-autogen:hover{border-color:var(--toggle);color:var(--toggle)}
+
+/* ===== табы раздела Страницы ===== */
+.tabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}
+.tab{padding:8px 16px;background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--muted);text-decoration:none;font-size:14px}
+.tab:hover{color:var(--text);border-color:var(--primary)}
+.tab.active{background:var(--hover);color:var(--text);border-color:var(--primary)}
+.tab span{background:var(--bg);border-radius:10px;padding:1px 8px;font-size:12px;margin-left:6px;color:var(--muted)}

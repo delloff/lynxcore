@@ -27,6 +27,14 @@ require_once __DIR__ . '/header.php';
   </div>
 </div>
 
+<?php $counts = get_page_counts(); ?>
+<div class="tabs">
+  <a class="tab <?= $active === 'all-pages' ? 'active' : '' ?>" href="/admin/all-pages.php">Все <span><?= $counts['all'] ?></span></a>
+  <a class="tab <?= $active === 'services' ? 'active' : '' ?>" href="/admin/services.php">Услуги <span><?= $counts['services'] ?></span></a>
+  <a class="tab <?= $active === 'service-cats' ? 'active' : '' ?>" href="/admin/service-cats.php">Категории <span><?= $counts['cats'] ?></span></a>
+  <a class="tab <?= $active === 'pages' ? 'active' : '' ?>" href="/admin/pages.php">Инфо-страницы <span><?= $counts['pages'] ?></span></a>
+</div>
+
 <table class="admin-table" id="adminTable" data-table="services">
   <thead>
     <tr>

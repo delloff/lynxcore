@@ -16,7 +16,8 @@ if ($url === '' || $url === '/') {
     $calc_data = get_calc_data();
     $before_after = get_first_before_after();
     $site = get_site_settings();
-    $seo = get_seo('home');
+    $sys_page = get_page_by_slug('home');
+    $seo = get_seo('page', (int)$sys_page['id']);
     $page_meta_title = $seo['meta_title'];
     $page_meta_desc  = $seo['meta_desc'];
     require_once THEME_DIR . '/templates/header.php';
@@ -93,7 +94,8 @@ if ($url === '/uslugi') {
         $categories[] = ['cat' => $cat, 'services' => $svcs->fetchAll()];
     }
 
-    $seo = get_seo('uslugi');
+    $sys_page = get_page_by_slug('uslugi');
+    $seo = get_seo('page', (int)$sys_page['id']);
     $page_meta_title = $seo['meta_title'];
     $page_meta_desc  = $seo['meta_desc'];
     require_once THEME_DIR . '/templates/header.php';
@@ -108,7 +110,8 @@ if ($url === '/prices') {
     $loggia = $pdo->query("SELECT * FROM price_loggia WHERE published = 1 ORDER BY `order`, id")->fetchAll();
     $extras = $pdo->query("SELECT * FROM price_extra WHERE published = 1 ORDER BY `order`, id")->fetchAll();
 
-    $seo = get_seo('prices');
+    $sys_page = get_page_by_slug('prices');
+    $seo = get_seo('page', (int)$sys_page['id']);
     $page_meta_title = $seo['meta_title'];
     $page_meta_desc  = $seo['meta_desc'];
     require_once THEME_DIR . '/templates/header.php';
@@ -125,7 +128,8 @@ if ($url === '/gallery') {
     ")->fetchAll();
     $gallery_images = $pdo->query("SELECT * FROM gallery_images ORDER BY `order`, id")->fetchAll();
 
-    $seo = get_seo('gallery');
+    $sys_page = get_page_by_slug('gallery');
+    $seo = get_seo('page', (int)$sys_page['id']);
     $page_meta_title = $seo['meta_title'];
     $page_meta_desc  = $seo['meta_desc'];
     require_once THEME_DIR . '/templates/header.php';
@@ -224,7 +228,7 @@ if (count($path_parts) === 1) {
 
     // Пробуем как обычную страницу
     $page = get_page_by_slug($slug);
-    if ($page) {
+    if ($page && !in_array($page['slug'], ['home', 'uslugi', 'prices', 'gallery'], true)) {
         $seo = get_seo('page', (int)$page['id']);
         $page_meta_title = $seo['meta_title'];
         $page_meta_desc  = $seo['meta_desc'];
@@ -258,7 +262,7 @@ if ($url === '/sitemap.xml') {
     foreach ($pdo->query("SELECT slug FROM gallery_cats ORDER BY `order`, id")->fetchAll() as $c) {
         $items[] = ['/gallery/' . $c['slug'] . '/', '0.7', 'monthly'];
     }
-    foreach ($pdo->query("SELECT slug FROM pages WHERE published = 1")->fetchAll() as $p) {
+    foreach ($pdo->query("SELECT slug FROM pages WHERE published = 1 AND slug NOT IN ('home','uslugi','prices','gallery')")->fetchAll() as $p) {
         $items[] = ['/' . $p['slug'] . '/', '0.6', 'monthly'];
     }
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";

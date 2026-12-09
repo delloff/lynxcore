@@ -199,12 +199,23 @@ function save_seo(string $type, ?int $id, string $title, string $desc): void {
     global $pdo;
     $title = trim($title);
     $desc  = trim($desc);
+    // Сначала чистим ВСЕ записи этого типа+id (включая NULL-дубли, которые не ловит UNIQUE)
+    $pdo->prepare("DELETE FROM seo_meta WHERE entity_type = ? AND entity_id <=> ?")
+        ->execute([$type, $id]);
     if ($title === '' && $desc === '') {
-        $pdo->prepare("DELETE FROM seo_meta WHERE entity_type = ? AND entity_id <=> ?")->execute([$type, $id]);
-    } else {
-        $pdo->prepare("INSERT INTO seo_meta (entity_type, entity_id, meta_title, meta_desc)
-                       VALUES (?, ?, ?, ?)
-                       ON DUPLICATE KEY UPDATE meta_title=VALUES(meta_title), meta_desc=VALUES(meta_desc)")
-            ->execute([$type, $id, $title, $desc]);
+        return;
     }
+    $pdo->prepare("INSERT INTO seo_meta (entity_type, entity_id, meta_title, meta_desc)
+                   VALUES (?, ?, ?, ?)")
+        ->execute([$type, $id, $title, $desc]);
+}
+
+// Счётчики страниц для табов раздела "Страницы"
+function get_page_counts(): array {
+    global $pdo;
+    $svc = (int)$pdo->query("SELECT COUNT(*) FROM services")->fetchColumn();
+    $cat = (int)$pdo->query("SELECT COUNT(*) FROM service_cats")->fetchColumn();
+    $pag = (int)$pdo->query("SELECT COUNT(*) FROM pages")->fetchColumn();
+    return ['services' => $svc, 'cats' => $cat, 'pages' => $pag,
+            'all' => $svc + $cat + $pag];
 }

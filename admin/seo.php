@@ -18,15 +18,6 @@ foreach ($pdo->query("SELECT id, name, slug FROM service_cats ORDER BY name")->f
 foreach ($pdo->query("SELECT s.id, s.title, s.slug, sc.slug AS cslug FROM services s LEFT JOIN service_cats sc ON s.category = sc.name ORDER BY s.title")->fetchAll() as $s) {
     $rows[] = ['type' => 'service', 'id' => (int)$s['id'], 'title' => $s['title'], 'url' => '/' . ($s['cslug'] ?: 'usluga') . '/' . $s['slug'] . '/'];
 }
-// Служебные страницы (без id)
-foreach ([
-    ['home', 'Главная', '/'],
-    ['uslugi', 'Все услуги', '/uslugi/'],
-    ['prices', 'Цены', '/prices/'],
-    ['gallery', 'Галерея', '/gallery/'],
-] as $sys) {
-    $rows[] = ['type' => $sys[0], 'id' => null, 'title' => $sys[1], 'url' => $sys[2]];
-}
 
 // Подтянуть мета одним запросом
 $seoMap = [];
@@ -51,7 +42,6 @@ require_once __DIR__ . '/header.php';
   <div style="display:flex;gap:12px;align-items:center">
     <select id="seoTypeFilter" class="w-md" style="padding:9px 12px;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:8px">
       <option value="">Все типы</option>
-      <option value="home,uslugi,prices,gallery">Служебные</option>
       <option value="page">Инфо-страницы</option>
       <option value="service_cat">Категории услуг</option>
       <option value="service">Услуги</option>
