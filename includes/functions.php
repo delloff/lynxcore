@@ -133,38 +133,76 @@ const PRICE_MAP = [
     'Шкафы на балкон' => 'шкаф',
 ];
 
-/** Цена "от X BYN" для услуги (как property price_from в Django) */
-function get_price_from(string $title): string {
+/**
+ * Поиск строки прайса по ключу (или '@min_work').
+ * Возвращает ['amount' => int, 'unit' => string] или null.
+ */
+function price_lookup(string $target): ?array {
     global $pdo;
-    if (!isset(PRICE_MAP[$title])) return '';
-    $target = PRICE_MAP[$title];
-
+    
+    // Минимум базовых цен среди всех "видов работ" (балкон + лоджия)
     if ($target === '@min_work') {
         $m = $pdo->query("SELECT MIN(price_base) AS m FROM (
             SELECT price_base FROM price_balcon WHERE published = 1 AND row_type = 'work'
             UNION ALL
             SELECT price_base FROM price_loggia WHERE published = 1 AND row_type = 'work'
         ) t")->fetch()['m'];
-        return $m ? 'от ' . $m . ' BYN' : '';
+        return $m ? ['amount' => (int)$m, 'unit' => 'BYN'] : null;
     }
 
     $key = mb_strtolower($target);
 
+    // Допы: цена за единицу
     $stmt = $pdo->prepare("SELECT price_unit AS p FROM price_extra WHERE published = 1 AND LOWER(name) = ? LIMIT 1");
     $stmt->execute([$key]);
-    if ($r = $stmt->fetch()) return 'от ' . $r['p'] . ' BYN';
+    if ($r = $stmt->fetch()) return ['amount' => (int)$r['p'], 'unit' => 'BYN'];
 
+    // Прочее: цена + своя единица (BYN/м² и т.п.)
     $stmt = $pdo->prepare("SELECT price AS p, unit FROM price_other WHERE published = 1 AND LOWER(name) = ? LIMIT 1");
     $stmt->execute([$key]);
-    if ($r = $stmt->fetch()) return 'от ' . $r['p'] . ' ' . $r['unit'];
+    if ($r = $stmt->fetch()) return ['amount' => (int)$r['p'], 'unit' => ($r['unit'] ?: 'BYN')];
 
+    // Балкон / лоджия: базовая цена
     $prices = [];
     foreach (['price_balcon', 'price_loggia'] as $t) {
         $stmt = $pdo->prepare("SELECT price_base AS p FROM `$t` WHERE published = 1 AND LOWER(name) = ? LIMIT 1");
         $stmt->execute([$key]);
         if ($r = $stmt->fetch()) $prices[] = (int)$r['p'];
     }
-    return $prices ? 'от ' . min($prices) . ' BYN' : '';
+    return $prices ? ['amount' => min($prices), 'unit' => 'BYN'] : null;
+}
+
+/**
+ * Цена для бейджа карточки на главной.
+ * Услуга → её базовая цена; карточка категории → минимум базовых цен её услуг.
+ */
+function price_for_service_title(string $title): ?array {
+    global $pdo;
+    $title = trim($title);
+
+    // Если название совпадает с категорией (и не задано явно в PRICE_MAP) —
+    // берём минимальную цену среди услуг этой категории
+    $catStmt = $pdo->prepare("SELECT name FROM service_cats WHERE LOWER(name) = LOWER(?) LIMIT 1");
+    $catStmt->execute([$title]);
+    $catName = $catStmt->fetchColumn();
+    if ($catName !== false && !isset(PRICE_MAP[$title])) {
+        $svcStmt = $pdo->prepare("SELECT title FROM services WHERE category = ? AND published = 1");
+        $svcStmt->execute([$catName]);
+        $best = null;
+        foreach ($svcStmt->fetchAll(PDO::FETCH_COLUMN) as $t) {
+            $p = price_lookup(PRICE_MAP[$t] ?? $t);
+            if ($p && ($best === null || $p['amount'] < $best['amount'])) $best = $p;
+        }
+        return $best;
+    }
+
+    return price_lookup(PRICE_MAP[$title] ?? $title);
+}
+
+/** Строка "от X BYN" для списков и детальной страницы (обёртка) */
+function get_price_from(string $title): string {
+    $p = price_for_service_title($title);
+    return $p ? 'от ' . $p['amount'] . ' ' . $p['unit'] : '';
 }
 
 // ===== CSRF-защита =====

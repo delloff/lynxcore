@@ -14,8 +14,7 @@ require_once __DIR__ . '/header.php';
 <table class="admin-table" id="adminTable" data-table="price_extra">
   <thead>
     <tr>
-      <th style="width:45%">Наименование</th>
-      <th>Цена базовая</th>
+      <th style="width:55%">Наименование</th>
       <th>Цена за единицу</th>
       <th>Опубликовано</th>
       <th>Порядок</th>
@@ -25,7 +24,6 @@ require_once __DIR__ . '/header.php';
     <?php foreach ($items as $it): ?>
     <tr data-id="<?= (int)$it['id'] ?>">
       <td><input type="text" name="name" value="<?= e($it['name']) ?>"></td>
-      <td><input type="number" name="price_base" class="w-sm" value="<?= (int)$it['price_base'] ?>"></td>
       <td><input type="number" name="price_unit" class="w-sm" value="<?= (int)$it['price_unit'] ?>"></td>
       <td>
         <label class="toggle">

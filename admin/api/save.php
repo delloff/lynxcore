@@ -16,7 +16,7 @@ $rows  = $input['rows'] ?? [];
 $schema = [
     'price_balcon' => ['name'=>'str','price_base'=>'int','price_per_m'=>'int','row_type'=>'str','published'=>'bool','order'=>'int'],
     'price_loggia' => ['name'=>'str','price_base'=>'int','price_per_m'=>'int','row_type'=>'str','published'=>'bool','order'=>'int'],
-    'price_extra'  => ['name'=>'str','price_base'=>'int','price_unit'=>'int','published'=>'bool','order'=>'int'],
+    'price_extra'  => ['name'=>'str','price_unit'=>'int','published'=>'bool','order'=>'int'],
     'price_other'  => ['name'=>'str','price'=>'int','unit'=>'str','published'=>'bool','order'=>'int'],
     'services' => ['title'=>'str','slug'=>'str','category'=>'str','short'=>'str','show_on_home'=>'bool','published'=>'bool','order'=>'int'],
     'service_cats'   => ['name'=>'str','slug'=>'str','icon'=>'str','description'=>'str','published'=>'bool','order'=>'int'],
