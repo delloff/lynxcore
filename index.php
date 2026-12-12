@@ -9,6 +9,11 @@ if ($url !== '/' && str_ends_with($url, '/')) {
     $url = rtrim($url, '/');
 }
 
+// --- Счётчик просмотров (дашборд + статистика) ---
+if (!in_array($url, ['/callback', '/sitemap.xml'], true)) {
+    track_visit($url === '' ? '/' : $url);
+}
+
 // --- Главная страница ---
 if ($url === '' || $url === '/') {
     $services = get_home_services();
@@ -46,12 +51,13 @@ if ($url === '/callback' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // Сохраняем в БД
+    // Сохраняем в БД и сразу получаем номер заявки
     $stmt = $pdo->prepare("
         INSERT INTO requests (name, phone, comment, created_at, processed)
         VALUES (?, ?, ?, NOW(), 0)
     ");
     $stmt->execute([$name, $phone, $comment]);
+    $newId = (int)$pdo->lastInsertId();
 
     // Отправка в Telegram (если настроен)
     $settings = get_site_settings();
@@ -59,11 +65,22 @@ if ($url === '/callback' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $chat_id = $settings['telegram_chat_id'] ?? '';
 
     if ($token && $chat_id) {
-        $text = "🔔 Новая заявка (" . SITE_DOMAIN . ")\n";
-        $text .= "👤 Имя: " . ($name ?: '—') . "\n";
-        $text .= "📞 Телефон: " . $phone;
+        $tel = '+' . preg_replace('/\D/', '', $phone);
+        $text = "🔔 Заявка №" . $newId . "\n";
+        $text .= "👤 Имя: " . e($name ?: '—') . "\n";
+        $text .= "📞 Телефон: <a href=\"tel:" . $tel . "\">" . e($tel) . "</a>";
         if ($comment) {
-            $text .= "\n💬 " . $comment;
+            $lines = preg_split('/\r\n|\r|\n/', trim($comment));
+            if (count($lines) > 1) {
+                $text .= "\n🧾 " . e(array_shift($lines));
+                $total = null;
+                $last = end($lines);
+                if (mb_stripos($last, 'ИТОГО') === 0) $total = array_pop($lines);
+                foreach ($lines as $ln) $text .= "\n   • " . e($ln);
+                if ($total !== null) $text .= "\n💰 " . e($total);
+            } else {
+                $text .= "\n💬 " . e($comment);
+            }
         }
 
         $url_tg = "https://api.telegram.org/bot{$token}/sendMessage";
@@ -71,7 +88,11 @@ if ($url === '/callback' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         curl_setopt_array($ch, [
             CURLOPT_URL            => $url_tg,
             CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => json_encode(['chat_id' => $chat_id, 'text' => $text]),
+            CURLOPT_POSTFIELDS     => json_encode([
+                'chat_id'    => $chat_id,
+                'text'       => $text,
+                'parse_mode' => 'HTML',
+            ]),
             CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 10,
@@ -80,7 +101,7 @@ if ($url === '/callback' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         curl_close($ch);
     }
 
-    echo json_encode(['ok' => true]);
+    echo json_encode(['ok' => true, 'id' => $newId]);
     exit;
 }
 

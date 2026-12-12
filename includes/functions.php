@@ -257,3 +257,40 @@ function get_page_counts(): array {
     return ['services' => $svc, 'cats' => $cat, 'pages' => $pag,
             'all' => $svc + $cat + $pag];
 }
+
+/** Учёт просмотра: +1 только если этот посетитель ещё не смотрел эту страницу сегодня.
+ *  Админы и боты не считаются. Посетитель узнаётся по постоянной cookie lynx_vid. */
+function track_visit(string $path): void {
+    global $pdo;
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') return;
+    if (!empty($_SESSION['admin_id'])) return;                 // админов не считаем
+
+    $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+    if ($ua === '' || preg_match('~bot|crawl|spider|slurp|preview|fetch|monitor|curl|wget~i', $ua)) return;
+
+    // постоянный идентификатор посетителя (год)
+    $vid = $_COOKIE['lynx_vid'] ?? '';
+    if (!preg_match('/^[a-f0-9]{32}$/', $vid)) {
+        $vid = bin2hex(random_bytes(16));
+        setcookie('lynx_vid', $vid, [
+            'expires'  => time() + 365 * 86400,
+            'path'     => '/',
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        $_COOKIE['lynx_vid'] = $vid;
+    }
+
+    $path = mb_substr($path, 0, 255);
+    try {
+        // первая ли это viewing этого (день, страница, посетитель)?
+        $ins = $pdo->prepare("INSERT IGNORE INTO visit_uniques (date, path, vid) VALUES (CURDATE(), ?, ?)");
+        $ins->execute([$path, $vid]);
+        if ($ins->rowCount() === 1) {
+            $pdo->prepare("INSERT INTO visit_stats (date, path, views) VALUES (CURDATE(), ?, 1)
+                           ON DUPLICATE KEY UPDATE views = views + 1")->execute([$path]);
+        }
+    } catch (Throwable $e) {
+        // таблиц ещё нет — не роняем страницу
+    }
+}

@@ -27,6 +27,7 @@ require_once __DIR__ . '/header.php';
 <table class="admin-table" id="adminTable">
   <thead>
     <tr>
+      <th style="width:70px">№</th>
       <th>Дата</th>
       <th>Имя</th>
       <th>Телефон</th>
@@ -38,6 +39,7 @@ require_once __DIR__ . '/header.php';
   <tbody>
     <?php foreach ($items as $it): ?>
     <tr>
+      <td class="muted">№<?= (int)$it['id'] ?></td>
       <td style="white-space:nowrap;color:var(--muted)"><?= date('d.m.Y H:i', strtotime($it['created_at'])) ?></td>
       <td><?= e($it['name']) ?: '—' ?></td>
       <td><a href="tel:<?= e($it['phone']) ?>" style="color:var(--toggle);text-decoration:none"><?= e($it['phone']) ?></a></td>
