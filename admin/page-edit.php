@@ -2,7 +2,12 @@
 require_once __DIR__ . '/auth.php';
 $active = 'pages';
 
-$id    = (int)($_GET['id'] ?? 0);
+$id = (int)($_GET['id'] ?? 0);
+if ($id === 0 && !empty($_GET['slug'])) {
+    $st = $pdo->prepare("SELECT id FROM pages WHERE slug = ? LIMIT 1");
+    $st->execute([preg_replace('/[^a-z0-9_-]/', '', $_GET['slug'])]);
+    $id = (int)$st->fetchColumn();
+}
 $isNew = ($id === 0);
 
 if ($isNew) {
@@ -12,6 +17,13 @@ if ($isNew) {
     $stmt->execute([$id]);
     $page = $stmt->fetch();
     if (!$page) { header('Location: /admin/pages.php'); exit; }
+    if ($_SERVER['REQUEST_METHOD'] === 'GET' && !isset($_GET['slug'])) {
+        $q = ['slug' => $page['slug']];
+        if (!empty($_GET['saved'])) $q['saved'] = 1;
+        if (isset($_GET['bedit'])) $q['bedit'] = (int)$_GET['bedit'];
+        header('Location: /admin/page-edit.php?' . http_build_query($q));
+        exit;
+    }
 }
 
 $msg = !empty($_GET['saved']) ? '✅ Сохранено' : '';
@@ -25,7 +37,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: /admin/page-edit.php?id=' . $newId . '&saved=1');
         exit;
     }
-    $pdo->prepare("UPDATE pages SET content = ? WHERE id = ?")->execute([$_POST['content'] ?? '', $id]);
+    if (isset($_POST['content'])) {
+        $pdo->prepare("UPDATE pages SET content = ? WHERE id = ?")->execute([$_POST['content'], $id]);
+    }
     save_seo('page', $id, $_POST['seo_title'] ?? '', $_POST['seo_desc'] ?? '');
     $msg = '✅ Сохранено';
     $stmt->execute([$id]);
@@ -81,10 +95,26 @@ require_once __DIR__ . '/header.php';
     </div>
   </div>
 
+  <?php if (!$isNew && $page['slug'] === 'home'): ?>
+  <p style="margin:6px 0 14px;color:var(--muted);font-size:14px">Главная собирается из блоков ниже — HTML-контент для неё не используется.</p>
+  <?php else: ?>
   <label>Контент страницы (HTML)
     <textarea name="content" rows="24"><?= e($page['content']) ?></textarea>
   </label>
+  <?php endif; ?>
   <button class="btn-save" type="submit">Сохранить</button>
 </form>
 <script src="/admin/js/seo-live.js"></script>
+
+<?php if (!$isNew && !empty($page['slug'])):
+    $slug   = $page['slug'];
+    $blocks = get_page_blocks($pdo, $slug);
+    $types  = ['heading' => 'Заголовок', 'cards' => 'Карточки с фото', 'text' => 'Текстовый блок', 'cta' => 'Призыв к действию'];
+    $return = '/admin/page-edit.php?slug=' . urlencode($page['slug']);
+?>
+<h2 style="margin-top:34px">Блоки страницы</h2>
+<p class="muted">Заготовки блоков: добавляй, правь, двигай и удаляй. HTML-контент выше не затрагивается.</p>
+<?php require __DIR__ . '/blocks-ui.php'; ?>
+<?php endif; ?>
+
 <?php require_once __DIR__ . '/footer.php'; ?>

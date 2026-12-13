@@ -54,7 +54,7 @@ require_once __DIR__ . '/header.php';
         </form>
       </td>
       <td>
-        <form method="post" style="display:inline" onsubmit="return confirm('Удалить заявку?')">
+        <form method="post" style="display:inline" data-confirm="Удалить заявку <b>№<?= (int)$it['id'] ?></b> от <?= date('d.m.Y H:i', strtotime($it['created_at'])) ?>?<br>Восстановить будет нельзя.">
           <input type="hidden" name="id" value="<?= (int)$it['id'] ?>">
           <input type="hidden" name="act" value="delete">
           <button class="btn-danger" type="submit">Удалить</button>

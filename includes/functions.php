@@ -294,3 +294,80 @@ function track_visit(string $path): void {
         // таблиц ещё нет — не роняем страницу
     }
 }
+
+function ensure_page_blocks(PDO $pdo): void {
+    if (!$pdo->query("SHOW COLUMNS FROM pages LIKE 'blocks'")->fetch()) {
+        $pdo->exec("ALTER TABLE pages ADD COLUMN blocks LONGTEXT NULL AFTER content");
+    }
+    if (!$pdo->query("SHOW COLUMNS FROM pages LIKE 'blocks'")->fetch()) {
+        throw new RuntimeException('Не удалось создать колонку pages.blocks — выполни ALTER TABLE pages ADD COLUMN blocks LONGTEXT NULL AFTER content вручную.');
+    }
+}
+function get_page_blocks(PDO $pdo, string $slug): array {
+    ensure_page_blocks($pdo);
+    $st = $pdo->prepare("SELECT blocks FROM pages WHERE slug=?"); $st->execute([$slug]);
+    $raw = $st->fetchColumn();
+    $arr = $raw ? json_decode($raw, true) : [];
+    if (!is_array($arr)) $arr = [];
+        foreach ($arr as &$bb) {
+        if (($bb['type'] ?? '') === 'head') { $bb['type'] = 'heading'; $bb['data']['level'] = $bb['data']['level'] ?? 2; }
+    }
+    unset($bb);
+    if (!$arr && $slug === 'home') {
+        $arr = [
+            ['type'=>'heading','data'=>['level'=>2,
+                'kick'=>'Цена и сроки',
+                'title'=>'От чего зависят <em>цена и сроки</em>',
+                'lead'=>'Три фактора определяют итоговую смету и продолжительность работ — рассказываем честно, без скрытых доплат.',
+            ]],
+            ['type'=>'cards','data'=>['cards'=>[
+                ['title'=>'Технология работ','image'=>null,'body'=>'Гибкая плитка — отличное решение для отделки стен. Благодаря своей гибкости, она легко адаптируется к любой поверхности. Это позволяет создать прочное и эстетически привлекательное покрытие, которое прослужит долгое время.'],
+                ['title'=>'Выбранные материалы','image'=>null,'body'=>'Отделка декоративным камнем стоит немного дороже, чем обшивка, т.к. порядок работ более трудоёмкий по подготовке основания и укладке камня. Соответственно объём работ влияет на сроки и стоимость.'],
+                ['title'=>'Объём работ','image'=>null,'body'=>'Декоративная штукатурка — стильный вариант для обновления интерьера. Отделка занимает больше времени, но результат впечатляет и сохраняется надолго. Она придаст вашему пространству уникальный и роскошный облик.'],
+            ]]],
+        ];
+        save_page_blocks($pdo, $slug, $arr);
+    }
+    return $arr;
+}
+function save_page_blocks(PDO $pdo, string $slug, array $blocks): void {
+    ensure_page_blocks($pdo);
+    $chk = $pdo->prepare("SELECT COUNT(*) FROM pages WHERE slug=?");
+    $chk->execute([$slug]);
+    if ((int)$chk->fetchColumn() === 0) {
+        throw new RuntimeException('blocks: страница со slug "' . $slug . '" не найдена');
+    }
+    $json = json_encode($blocks, JSON_UNESCAPED_UNICODE);
+    if ($json === false) {
+        throw new RuntimeException('blocks: json_encode error ' . json_last_error_msg());
+    }
+    $st = $pdo->prepare("UPDATE pages SET blocks=? WHERE slug=?");
+    $ok = $st->execute([$json, $slug]);
+    if (!$ok) {
+        throw new RuntimeException('blocks: UPDATE не выполнен: ' . implode(' / ', $st->errorInfo()));
+    }
+}
+function render_page_blocks(PDO $pdo, string $slug): string {
+    $out = '';
+    foreach (get_page_blocks($pdo, $slug) as $b) {
+        $type = preg_replace('/[^a-z0-9_-]/', '', $b['type'] ?? '');
+        if (!in_array($type, ['heading','cards','text','cta'], true)) continue;
+        $file = dirname(__DIR__, 2) . '/theme/blocks/' . $type . '.php';
+        if (!is_file($file)) continue;
+        $data = $b['data'] ?? [];
+        ob_start(); include $file; $out .= ob_get_clean();
+    }
+    return $out;
+}
+function block_upload(array $f, string $dir): ?string {
+    if (empty($f['tmp_name']) || !is_uploaded_file($f['tmp_name'])) return null;
+    $src = @imagecreatefromstring(file_get_contents($f['tmp_name']));
+    if (!$src) return null;
+    $w = imagesx($src); $h = imagesy($src);
+    if ($w > 1200) { $nw = 1200; $nh = (int)round($h*1200/$w); $dst = imagecreatetruecolor($nw,$nh); imagecopyresampled($dst,$src,0,0,0,0,$nw,$nh,$w,$h); imagedestroy($src); $src = $dst; }
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+    $name = uniqid('blk_') . '.jpg';
+    imagejpeg($src, $dir . '/' . $name, 85);
+    imagedestroy($src);
+    return $name;
+}

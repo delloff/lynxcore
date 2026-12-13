@@ -267,7 +267,7 @@ if ($url === '/sitemap.xml') {
         ob_end_clean();
     }
     header('Content-Type: application/xml; charset=UTF-8');
-    $base = 'http://' . $_SERVER['HTTP_HOST'];
+    $base = 'https://' . SITE_DOMAIN;
     $items = [
         ['/', '1.0', 'daily'],
         ['/uslugi/', '0.9', 'weekly'],

@@ -29,22 +29,16 @@ foreach ($pdo->query("SELECT id,title,slug,published FROM pages ORDER BY menu_or
 }
 
 $seoMap = [];
-foreach ($pdo->query("SELECT entity_type,entity_id,meta_title,meta_desc FROM seo_meta")->fetchAll() as $m) {
-    $seoMap[$m['entity_type'].':'.($m['entity_id'] ?? '')] = $m;
+foreach ($pdo->query("SELECT entity_type, entity_id, meta_title, meta_desc, updated_at FROM seo_meta")->fetchAll() as $m) {
+    $seoMap[$m['entity_type'] . ':' . ($m['entity_id'] ?? '')] = $m;
 }
-$typeToSeo = ['cat'=>'service_cat','svc'=>'service','page'=>'page'];
+$typeToSeo = ['cat' => 'service_cat', 'svc' => 'service', 'page' => 'page'];
 foreach ($rows as &$r) {
     $m = $seoMap[$typeToSeo[$r['type']] . ':' . $r['id']] ?? null;
-    $r['seo_title'] = !empty($m['meta_title']) ? '✓' : '—';
-    $r['seo_desc']  = !empty($m['meta_desc'])  ? '✓' : '—';
+    $r['seo_title']  = !empty($m['meta_title']) ? '✓' : '—';
+    $r['seo_desc']   = !empty($m['meta_desc'])  ? '✓' : '—';
+    $r['seo']        = $m ? '✓' : '—';
     $r['updated_at'] = $m['updated_at'] ?? null;
-}
-unset($r);
-foreach ($rows as &$r) {
-    if ($r['type'] === 'sys') { $key = $typeToSeo['sys'][$sysIdx++].':'; }
-    else { $key = $typeToSeo[$r['type']].':'.$r['id']; }
-    $m = $seoMap[$key] ?? null;
-    $r['seo'] = $m ? '✓' : '—';
 }
 unset($r);
 

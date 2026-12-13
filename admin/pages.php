@@ -74,3 +74,5 @@ require_once __DIR__ . '/header.php';
 
 <button class="btn-save" id="saveBtn">Сохранить</button>
 <?php require_once __DIR__ . '/footer.php'; ?>
+
+<a class="btn sm" href="/admin/page-blocks.php?slug=<?= e($p['slug']) ?>">Блоки</a>
