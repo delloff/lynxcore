@@ -13,11 +13,15 @@
   <div class="sidebar-logo"><?= e(SITE_NAME) ?> CMS</div>
   <nav>
     <a href="/admin/" class="sidebar-item <?= $active === 'dashboard' ? 'active' : '' ?>">🏠 Дашборд</a>
-    <div class="sidebar-section">Прайс</div>
-    <a href="/admin/price-balcon.php" class="sidebar-item <?= $active === 'price-balcon' ? 'active' : '' ?>">🏠 Балкон</a>
-    <a href="/admin/price-loggia.php" class="sidebar-item <?= $active === 'price-loggia' ? 'active' : '' ?>">🪟 Лоджия</a>
-    <a href="/admin/price-extra.php" class="sidebar-item <?= $active === 'price-extra' ? 'active' : '' ?>">➕ Допы</a>
-    <a href="/admin/price-other.php" class="sidebar-item <?= $active === 'price-other' ? 'active' : '' ?>">⋯ Прочее</a>
+    <?php
+    // Разделы меню от сайта (app-слой). Ядро о них ничего не знает.
+    $site_menu = function_exists('site_admin_menu') ? site_admin_menu() : [];
+    foreach ($site_menu as $section): ?>
+      <div class="sidebar-section"><?= e($section['title']) ?></div>
+      <?php foreach ($section['items'] as $it): ?>
+        <a href="<?= e($it['url']) ?>" class="sidebar-item <?= $active === ($it['active'] ?? '') ? 'active' : '' ?>"><?= e(($it['icon'] ?? '') . ' ' . $it['label']) ?></a>
+      <?php endforeach; ?>
+    <?php endforeach; ?>
     <div class="sidebar-section">Содержание сайта</div>
     <a href="/admin/all-pages.php" class="sidebar-item <?= in_array($active, ['all-pages','services','service-cats','pages'], true) ? 'active' : '' ?>">📄 Страницы</a>
     <a href="/admin/reviews.php" class="sidebar-item <?= $active === 'reviews' ? 'active' : '' ?>">⭐ Отзывы</a>

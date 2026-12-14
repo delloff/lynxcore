@@ -34,9 +34,13 @@ if (str_starts_with($path, '/core/')
     exit;
 }
 
-// /admin/* физически лежит в core/admin/*
+// /admin/* — сначала страницы сайта (app/admin), затем ядро (core/admin)
 if (str_starts_with($path, '/admin/')) {
-    $file = $base . '/core' . str_replace('/', DIRECTORY_SEPARATOR, $path);
+    $tail = str_replace('/', DIRECTORY_SEPARATOR, substr($path, 6));
+    $siteAdmin = $base . '/app/admin' . $tail;
+    $file = is_file($siteAdmin)
+        ? $siteAdmin
+        : $base . '/core' . str_replace('/', DIRECTORY_SEPARATOR, $path);
 } elseif (str_starts_with($path, '/assets/')) {
     // /assets/* физически лежит в theme/assets/*
     $file = $base . '/theme' . str_replace('/', DIRECTORY_SEPARATOR, $path);
