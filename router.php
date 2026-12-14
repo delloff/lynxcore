@@ -27,6 +27,7 @@ function serve_file(string $file): void {
 
 // прямой доступ к ядру, php-файлам темы и скриптам в uploads закрыт
 if (str_starts_with($path, '/core/')
+    || str_starts_with($path, '/app/')
     || (str_starts_with($path, '/theme/') && str_ends_with($path, '.php'))
     || (str_starts_with($path, '/uploads/') && str_ends_with($path, '.php'))) {
     http_response_code(403);
