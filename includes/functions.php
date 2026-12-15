@@ -263,6 +263,35 @@ function block_upload(array $f, string $dir): ?string {
     return $name;
 }
 
+/** Generic sitemap: статические страницы сайта + все опубликованные сущности */
+function lynx_sitemap(array $static = []): void {
+    global $pdo;
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    header('Content-Type: application/xml; charset=UTF-8');
+    $base = 'https://' . SITE_DOMAIN;
+    $items = $static;
+    foreach ($pdo->query("SELECT slug FROM service_cats WHERE published = 1 ORDER BY `order`, id")->fetchAll() as $c) {
+        $items[] = ['/' . $c['slug'] . '/', '0.9', 'monthly'];
+    }
+    foreach ($pdo->query("SELECT s.slug, sc.slug AS cslug FROM services s LEFT JOIN service_cats sc ON s.category = sc.name WHERE s.published = 1")->fetchAll() as $s) {
+        $items[] = ['/' . $s['cslug'] . '/' . $s['slug'] . '/', '0.8', 'monthly'];
+    }
+    foreach ($pdo->query("SELECT slug FROM gallery_cats ORDER BY `order`, id")->fetchAll() as $c) {
+        $items[] = ['/gallery/' . $c['slug'] . '/', '0.7', 'monthly'];
+    }
+    foreach ($pdo->query("SELECT slug FROM pages WHERE published = 1 AND slug NOT IN ('home','uslugi','prices','gallery')")->fetchAll() as $p) {
+        $items[] = ['/' . $p['slug'] . '/', '0.6', 'monthly'];
+    }
+    echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+    echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    foreach ($items as $it) {
+        echo '<url><loc>' . htmlspecialchars($base . $it[0]) . '</loc><changefreq>' . $it[2] . '</changefreq><priority>' . $it[1] . '</priority></url>' . "\n";
+    }
+    echo '</urlset>';
+}
+
 // ===== App-слой сайта =====
 // Бизнес-логика конкретного сайта живёт в /app и подключается ядром автоматически.
 $__lynx_app = dirname(__DIR__, 2) . '/app/bootstrap.php';
