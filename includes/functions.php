@@ -8,20 +8,20 @@ function e(?string $value): string {
 
 /** Все настройки сайта */
 function get_site_settings(): array {
-    global $pdo;
+    $pdo = db();
     $stmt = $pdo->query("SELECT * FROM settings WHERE id = 1 LIMIT 1");
     return $stmt->fetch() ?: [];
 }
 
 /** Страницы для меню */
 function get_menu_pages(): array {
-    global $pdo;
+    $pdo = db();
     return $pdo->query("SELECT * FROM pages WHERE published = 1 AND show_in_menu = 1 AND slug NOT IN ('home','uslugi','prices','gallery') ORDER BY menu_order, title")->fetchAll();
 }
 
 /** Категории услуг + счётчик услуг в каждой */
 function get_nav_categories(): array {
-    global $pdo;
+    $pdo = db();
     return $pdo->query("
         SELECT sc.*,
                (SELECT COUNT(*) FROM services s WHERE s.category = sc.name AND s.published = 1) AS svc_count
@@ -31,7 +31,7 @@ function get_nav_categories(): array {
 
 /** Услуги конкретной категории */
 function get_services_by_category(string $catName): array {
-    global $pdo;
+    $pdo = db();
     $stmt = $pdo->prepare("SELECT * FROM services WHERE category = ? AND published = 1 ORDER BY `order`, id");
     $stmt->execute([$catName]);
     return $stmt->fetchAll();
@@ -39,13 +39,13 @@ function get_services_by_category(string $catName): array {
 
 /** Категории галереи */
 function get_gallery_cats(): array {
-    global $pdo;
+    $pdo = db();
     return $pdo->query("SELECT * FROM gallery_cats ORDER BY `order`, id")->fetchAll();
 }
 
 /** Услуги для главной (show_on_home) */
 function get_home_services(): array {
-    global $pdo;
+    $pdo = db();
     return $pdo->query("
         SELECT s.*, sc.slug AS category_slug
         FROM services s
@@ -57,13 +57,13 @@ function get_home_services(): array {
 
 /** Отзывы для главной (все опубликованные, по 3 в строке) */
 function get_home_reviews(): array {
-    global $pdo;
+    $pdo = db();
     return $pdo->query("SELECT * FROM reviews WHERE published = 1 ORDER BY `order`, id")->fetchAll();
 }
 
 /** Первый слайдер до/после */
 function get_first_before_after(): ?array {
-    global $pdo;
+    $pdo = db();
     $stmt = $pdo->query("SELECT * FROM before_after WHERE published = 1 AND before_img != '' AND after_img != '' ORDER BY `order`, id LIMIT 1");
     return $stmt->fetch() ?: null;
 }
@@ -81,7 +81,7 @@ function get_initials(string $name): string {
 
 /** Страница (Инфо) по slug */
 function get_page_by_slug(string $slug): ?array {
-    global $pdo;
+    $pdo = db();
     $stmt = $pdo->prepare("SELECT * FROM pages WHERE slug = ? AND published = 1 LIMIT 1");
     $stmt->execute([$slug]);
     return $stmt->fetch() ?: null;
@@ -118,14 +118,14 @@ function csrf_check(): void {
 
 // ===== SEO =====
 function get_seo(string $type, ?int $id = null): array {
-    global $pdo;
+    $pdo = db();
     $stmt = $pdo->prepare("SELECT meta_title, meta_desc FROM seo_meta WHERE entity_type = ? AND entity_id <=> ?");
     $stmt->execute([$type, $id]);
     return $stmt->fetch() ?: ['meta_title' => '', 'meta_desc' => ''];
 }
 
 function save_seo(string $type, ?int $id, string $title, string $desc): void {
-    global $pdo;
+    $pdo = db();
     $title = trim($title);
     $desc  = trim($desc);
     // Сначала чистим ВСЕ записи этого типа+id (включая NULL-дубли, которые не ловит UNIQUE)
@@ -141,7 +141,7 @@ function save_seo(string $type, ?int $id, string $title, string $desc): void {
 
 // Счётчики страниц для табов раздела "Страницы"
 function get_page_counts(): array {
-    global $pdo;
+    $pdo = db();
     $svc = (int)$pdo->query("SELECT COUNT(*) FROM services")->fetchColumn();
     $cat = (int)$pdo->query("SELECT COUNT(*) FROM service_cats")->fetchColumn();
     $pag = (int)$pdo->query("SELECT COUNT(*) FROM pages")->fetchColumn();
@@ -152,7 +152,7 @@ function get_page_counts(): array {
 /** Учёт просмотра: +1 только если этот посетитель ещё не смотрел эту страницу сегодня.
  *  Админы и боты не считаются. Посетитель узнаётся по постоянной cookie lynx_vid. */
 function track_visit(string $path): void {
-    global $pdo;
+    $pdo = db();
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') return;
     if (!empty($_SESSION['admin_id'])) return;                 // админов не считаем
 
@@ -265,7 +265,7 @@ function block_upload(array $f, string $dir): ?string {
 
 /** Generic sitemap: статические страницы сайта + все опубликованные сущности */
 function lynx_sitemap(array $static = []): void {
-    global $pdo;
+    $pdo = db();
     while (ob_get_level() > 0) {
         ob_end_clean();
     }
