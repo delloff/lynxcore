@@ -1,9 +1,9 @@
 <?php
 /**
  * Загрузка картинки с автосжатием до $maxWidth по ширине.
- * Возвращает имя нового файла (всегда .jpg) или false.
+ * Возвращает имя нового файла (всегда .webp) или false.
  */
-function upload_image(array $file, string $subdir, int $maxWidth = 1200): string|false {
+function upload_image(array $file, string $subdir, int $maxWidth = 1920): string|false {
     if (empty($file['tmp_name']) || $file['error'] !== UPLOAD_ERR_OK) return false;
 
     $info = @getimagesize($file['tmp_name']);
@@ -24,6 +24,9 @@ function upload_image(array $file, string $subdir, int $maxWidth = 1200): string
         $newW = $maxWidth;
         $newH = (int)round($h * $maxWidth / $w);
         $dst = imagecreatetruecolor($newW, $newH);
+        // Сохраняем прозрачность (PNG/GIF/WebP)
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $w, $h);
         imagedestroy($src);
         $src = $dst;
@@ -32,8 +35,8 @@ function upload_image(array $file, string $subdir, int $maxWidth = 1200): string
     $dir = UPLOADS_DIR . '/' . $subdir;
     if (!is_dir($dir)) mkdir($dir, 0777, true);
 
-    $name = date('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.jpg';
-    imagejpeg($src, $dir . '/' . $name, 85);
+    $name = date('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.webp';
+    imagewebp($src, $dir . '/' . $name, 82);
     imagedestroy($src);
     return $name;
 }

@@ -255,10 +255,10 @@ function block_upload(array $f, string $dir): ?string {
     $src = @imagecreatefromstring(file_get_contents($f['tmp_name']));
     if (!$src) return null;
     $w = imagesx($src); $h = imagesy($src);
-    if ($w > 1200) { $nw = 1200; $nh = (int)round($h*1200/$w); $dst = imagecreatetruecolor($nw,$nh); imagecopyresampled($dst,$src,0,0,0,0,$nw,$nh,$w,$h); imagedestroy($src); $src = $dst; }
+    if ($w > 1920) { $nw = 1920; $nh = (int)round($h*1920/$w); $dst = imagecreatetruecolor($nw,$nh); imagecopyresampled($dst,$src,0,0,0,0,$nw,$nh,$w,$h); imagedestroy($src); $src = $dst; }
     if (!is_dir($dir)) @mkdir($dir, 0775, true);
-    $name = uniqid('blk_') . '.jpg';
-    imagejpeg($src, $dir . '/' . $name, 85);
+    $name = uniqid('blk_') . '.webp';
+    imagewebp($src, $dir . '/' . $name, 82);
     imagedestroy($src);
     return $name;
 }
