@@ -32,6 +32,7 @@ require_once __DIR__ . '/header.php';
       <th>Имя</th>
       <th>Телефон</th>
       <th>Комментарий</th>
+      <th>Откуда</th>
       <th>Статус</th>
       <th></th>
     </tr>
@@ -44,6 +45,7 @@ require_once __DIR__ . '/header.php';
       <td><?= e($it['name']) ?: '—' ?></td>
       <td><a href="tel:<?= e($it['phone']) ?>" style="color:var(--toggle);text-decoration:none"><?= e($it['phone']) ?></a></td>
       <td style="max-width:420px"><?= nl2br(e($it['comment'])) ?></td>
+    <td class="muted" style="white-space:nowrap"><?= e($it['source'] ?? '') ?: '—' ?></td>
       <td>
         <form method="post" style="display:inline">
           <input type="hidden" name="id" value="<?= (int)$it['id'] ?>">

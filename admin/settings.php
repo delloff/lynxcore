@@ -27,10 +27,10 @@ require_once __DIR__ . '/header.php';
 <form method="post" class="edit-form">
   <div class="edit-grid" style="grid-template-columns:1fr 1fr">
     <div class="edit-col">
-      <label>Телефон A1 (для звонка, без пробелов)<input type="text" name="phone" value="<?= e($s['phone'] ?? '') ?>"></label>
-      <label>Телефон A1 (как показывать на сайте)<input type="text" name="phone_display" value="<?= e($s['phone_display'] ?? '') ?>"></label>
-      <label>Телефон МТС (для звонка)<input type="text" name="phone2" value="<?= e($s['phone2'] ?? '') ?>"></label>
-      <label>Телефон МТС (как показывать)<input type="text" name="phone2_display" value="<?= e($s['phone2_display'] ?? '') ?>"></label>
+      <label>Телефон 1 (для звонка, без пробелов)<input type="text" name="phone" value="<?= e($s['phone'] ?? '') ?>"></label>
+      <label>Телефон 1 (как показывать на сайте)<input type="text" name="phone_display" value="<?= e($s['phone_display'] ?? '') ?>"></label>
+      <label>Телефон 2 (для звонка)<input type="text" name="phone2" value="<?= e($s['phone2'] ?? '') ?>"></label>
+      <label>Телефон 2 (как показывать)<input type="text" name="phone2_display" value="<?= e($s['phone2_display'] ?? '') ?>"></label>
       <label>E-mail<input type="text" name="email" value="<?= e($s['email'] ?? '') ?>"></label>
     </div>
     <div class="edit-col">

@@ -8,7 +8,8 @@ $isNew = ($id === 0);
 
 if ($isNew) {
     $svc = ['id' => 0, 'title' => '', 'slug' => '', 'category' => '', 'short' => '',
-            'content' => '', 'image' => '', 'show_on_home' => 0, 'published' => 0];
+            'content' => '', 'image' => '', 'show_on_home' => 0, 'published' => 0,
+            'price_from' => 0, 'unit' => ''];
 } else {
     $stmt = $pdo->prepare("SELECT * FROM services WHERE id = ? LIMIT 1");
     $stmt->execute([$id]);
@@ -29,6 +30,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $content  = $_POST['content'] ?? '';
     $showHome = isset($_POST['show_on_home']) ? 1 : 0;
     $publ     = isset($_POST['published']) ? 1 : 0;
+    // Цена «от» (0 = не показывать на сайте). Запятую меняем на точку: 39,90 → 39.90
+    $priceFrom = (float)str_replace(',', '.', trim($_POST['price_from'] ?? ''));
+    if ($priceFrom < 0) $priceFrom = 0;
+    $unit      = trim($_POST['unit'] ?? '');
 
     $image = $svc['image'];
     if (!empty($_FILES['image']['name'])) {
@@ -42,17 +47,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($isNew) {
-        $pdo->prepare("INSERT INTO services (title, slug, category, short, content, image, show_on_home, published, `order`)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 999)")
-            ->execute([$title, $slug, $category, $short, $content, $image, $showHome, $publ]);
+        $pdo->prepare("INSERT INTO services (title, slug, category, short, content, image, show_on_home, published, price_from, unit, `order`)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 999)")
+            ->execute([$title, $slug, $category, $short, $content, $image, $showHome, $publ, $priceFrom, $unit]);
         $newId = (int)$pdo->lastInsertId();
         save_seo('service', $newId, $_POST['seo_title'] ?? '', $_POST['seo_desc'] ?? '');
         header('Location: /admin/service-edit.php?id=' . $newId . '&saved=1');
         exit;
     }
 
-    $pdo->prepare("UPDATE services SET title=?, slug=?, category=?, short=?, content=?, image=?, show_on_home=?, published=? WHERE id=?")
-        ->execute([$title, $slug, $category, $short, $content, $image, $showHome, $publ, $id]);
+    $pdo->prepare("UPDATE services SET title=?, slug=?, category=?, short=?, content=?, image=?, show_on_home=?, published=?, price_from=?, unit=? WHERE id=?")
+        ->execute([$title, $slug, $category, $short, $content, $image, $showHome, $publ, $priceFrom, $unit, $id]);
     save_seo('service', $id, $_POST['seo_title'] ?? '', $_POST['seo_desc'] ?? '');
     $msg = '✅ Сохранено';
     $stmt = $pdo->prepare("SELECT * FROM services WHERE id = ? LIMIT 1");
@@ -125,7 +130,14 @@ require_once __DIR__ . '/header.php';
       <label class="check-row"><input type="checkbox" name="show_on_home" <?= $svc['show_on_home'] ? 'checked' : '' ?>> Показывать на главной</label>
       <label class="check-row"><input type="checkbox" name="published" <?= $svc['published'] ? 'checked' : '' ?>> Опубликовано</label>
     </div>
-    <div class="edit-col"></div>
+    <div class="edit-col">
+      <label>Цена «от», руб. (0 = не показывать)
+        <input type="text" name="price_from" value="<?= e((string)(float)($svc['price_from'] ?? 0)) ?>" placeholder="например 40 или 39.90">
+      </label>
+      <label>Единица измерения
+        <input type="text" name="unit" value="<?= e($svc['unit'] ?? '') ?>" placeholder="шт / час / м² / точка — можно пусто">
+      </label>
+    </div>
   </div>
 
   <label>Контент страницы (HTML)
