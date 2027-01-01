@@ -45,18 +45,18 @@ foreach ($files as $file) {
     }
     $sql = file_get_contents($file);
     $statements = preg_split('/;\s*$/m', $sql);
+    // DDL-команды (CREATE/ALTER) MySQL фиксирует сам и закрывает транзакцию,
+    // поэтому миграции выполняем без beginTransaction/commit — иначе ошибка
+    // "There is no active transaction".
     try {
-        $pdo->beginTransaction();
         foreach ($statements as $st) {
             $st = trim($st);
             if ($st === '') continue;
             $pdo->exec($st);
         }
         $pdo->prepare("INSERT INTO core_migrations (filename, applied_at) VALUES (?, NOW())")->execute([$name]);
-        $pdo->commit();
         $report[] = "✅ $name — применена";
     } catch (Throwable $e) {
-        $pdo->rollBack();
         $report[] = "❌ $name — ошибка: " . $e->getMessage();
         break;
     }
