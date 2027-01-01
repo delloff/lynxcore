@@ -30,10 +30,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $content  = $_POST['content'] ?? '';
     $showHome = isset($_POST['show_on_home']) ? 1 : 0;
     $publ     = isset($_POST['published']) ? 1 : 0;
-    // Цена «от» (0 = не показывать на сайте). Запятую меняем на точку: 39,90 → 39.90
-    $priceFrom = (float)str_replace(',', '.', trim($_POST['price_from'] ?? ''));
-    if ($priceFrom < 0) $priceFrom = 0;
-    $unit      = trim($_POST['unit'] ?? '');
+    // Цена «от»: сайт может отключить эти поля хуком site_service_price_enabled()
+    if (!function_exists('site_service_price_enabled') || site_service_price_enabled()) {
+        // Запятую меняем на точку: 39,90 → 39.90
+        $priceFrom = (float)str_replace(',', '.', trim($_POST['price_from'] ?? ''));
+        if ($priceFrom < 0) $priceFrom = 0;
+        $unit = trim($_POST['unit'] ?? '');
+    } else {
+        // Поля скрыты — сохраняем прежние значения
+        $priceFrom = (float)($svc['price_from'] ?? 0);
+        $unit      = (string)($svc['unit'] ?? '');
+    }
 
     $image = $svc['image'];
     if (!empty($_FILES['image']['name'])) {
@@ -130,6 +137,8 @@ require_once __DIR__ . '/header.php';
       <label class="check-row"><input type="checkbox" name="show_on_home" <?= $svc['show_on_home'] ? 'checked' : '' ?>> Показывать на главной</label>
       <label class="check-row"><input type="checkbox" name="published" <?= $svc['published'] ? 'checked' : '' ?>> Опубликовано</label>
     </div>
+    <?php // Поля цены: сайт отключает их хуком (у балконики свои прайс-таблицы) ?>
+    <?php if (!function_exists('site_service_price_enabled') || site_service_price_enabled()): ?>
     <div class="edit-col">
       <label>Цена «от», руб. (0 = не показывать)
         <input type="text" name="price_from" value="<?= e((string)(float)($svc['price_from'] ?? 0)) ?>" placeholder="например 40 или 39.90">
@@ -138,6 +147,9 @@ require_once __DIR__ . '/header.php';
         <input type="text" name="unit" value="<?= e($svc['unit'] ?? '') ?>" placeholder="шт / час / м² / точка — можно пусто">
       </label>
     </div>
+    <?php else: ?>
+    <div class="edit-col"></div>
+    <?php endif; ?>
   </div>
 
   <label>Контент страницы (HTML)
