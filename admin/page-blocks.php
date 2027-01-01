@@ -2,7 +2,7 @@
 require_once __DIR__ . '/auth.php';
 $slug = preg_replace('/[^a-z0-9_-]/', '', $_GET['slug'] ?? $_POST['slug'] ?? 'home');
 $upDir = dirname(__DIR__, 2) . '/uploads/blocks';
-$types = ['heading' => 'Заголовок', 'cards' => 'Карточки с фото', 'text' => 'Текстовый блок', 'cta' => 'Призыв к действию'];
+$types = ['heading' => 'Заголовок', 'cards' => 'Карточки с фото', 'text' => 'Текстовый блок', 'cta' => 'Призыв к действию', 'faq' => 'Вопрос/ответ'];
 $blocks = get_page_blocks($pdo, $slug);
 $return = $_POST['return'] ?? ($_GET['return'] ?? '');
 if (!$return || strpos($return, '/admin/') !== 0) $return = '/admin/page-blocks.php?slug=' . $slug;
@@ -14,7 +14,8 @@ if ($ga === 'add' && isset($types[$gt])) {
         ? ['kick'=>'','level'=>2,'title'=>'Заголовок секции']
         : ($gt === 'cards' ? ['cards'=>[['title'=>'Карточка','body'=>'Текст карточки','image'=>null]]]
         : ($gt === 'text' ? ['html'=>'<p>Текст блока.</p>']
-        : ['text'=>'Готовы начать?','btn'=>'Оставить заявку','url'=>'/#contacts']));
+        : ($gt === 'faq' ? ['items'=>[['q'=>'Вопрос?','a'=>'Ответ.']]]
+        : ['text'=>'Готовы начать?','btn'=>'Оставить заявку','url'=>'/#contacts'])));
     $blocks[] = ['type'=>$gt, 'data'=>$data];
     save_page_blocks($pdo, $slug, $blocks);
     header('Location: ' . $return); exit;
@@ -57,6 +58,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $blocks[$i]['data'] = ['cards'=>$cards];
         } elseif ($t === 'text') {
             $blocks[$i]['data'] = ['html'=>$_POST['html'] ?? ''];
+        } elseif ($t === 'faq') {
+            // Список вопрос/ответ: удалённые пропускаем, по галочке добавляем пустую строку
+            $items = [];
+            foreach (($_POST['faq_q'] ?? []) as $k => $q) {
+                if (!empty($_POST['faq_del'][$k])) continue;
+                $items[] = ['q'=>trim($q), 'a'=>trim($_POST['faq_a'][$k] ?? '')];
+            }
+            if (!empty($_POST['faq_new'])) $items[] = ['q'=>'Новый вопрос','a'=>''];
+            $blocks[$i]['data'] = ['items'=>$items];
         } else {
             $blocks[$i]['data'] = ['text'=>trim($_POST['text'] ?? ''), 'btn'=>trim($_POST['btn'] ?? ''), 'url'=>trim($_POST['url'] ?? '')];
         }

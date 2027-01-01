@@ -10,7 +10,7 @@ if (count($path_parts) === 2) {
     [$cat_slug, $svc_slug] = $path_parts;
 
     // /gallery/<slug>/ — рубрика галереи
-    if ($cat_slug === 'gallery') {
+    if ($cat_slug === get_gallery_prefix()) {
         $gc_stmt = $pdo->prepare("SELECT * FROM gallery_cats WHERE slug = ? LIMIT 1");
         $gc_stmt->execute([$svc_slug]);
         $gallery_category = $gc_stmt->fetch();
@@ -81,7 +81,7 @@ if (count($path_parts) === 1) {
 
     // Пробуем как обычную страницу
     $page = get_page_by_slug($slug);
-    if ($page && !in_array($page['slug'], ['home', 'uslugi', 'prices', 'gallery'], true)) {
+    if ($page && !in_array($page['slug'], get_system_slugs(), true)) {
         $seo = get_seo('page', (int)$page['id']);
         $page_meta_title = $seo['meta_title'];
         $page_meta_desc = $seo['meta_desc'];

@@ -13,10 +13,29 @@ function get_site_settings(): array {
     return $stmt->fetch() ?: [];
 }
 
+/** Системные слаги: эти адреса обслуживает роутер, в авто-меню они не попадают.
+ *  Сайт расширяет список хуком site_system_slugs() в своём app-слое. */
+function get_system_slugs(): array {
+    $slugs = ['home', 'uslugi', 'prices', 'gallery'];
+    if (function_exists('site_system_slugs')) {
+        $slugs = array_merge($slugs, site_system_slugs());
+    }
+    return array_values(array_unique($slugs));
+}
+
+/** Префикс URL рубрик галереи: по умолчанию /gallery/<slug>, сайт меняет хуком site_gallery_prefix() */
+function get_gallery_prefix(): string {
+    return function_exists('site_gallery_prefix') ? site_gallery_prefix() : 'gallery';
+}
+
 /** Страницы для меню */
 function get_menu_pages(): array {
     $pdo = db();
-    return $pdo->query("SELECT * FROM pages WHERE published = 1 AND show_in_menu = 1 AND slug NOT IN ('home','uslugi','prices','gallery') ORDER BY menu_order, title")->fetchAll();
+    $slugs = get_system_slugs();
+    $in = implode(',', array_fill(0, count($slugs), '?'));
+    $stmt = $pdo->prepare("SELECT * FROM pages WHERE published = 1 AND show_in_menu = 1 AND slug NOT IN ($in) ORDER BY menu_order, title");
+    $stmt->execute($slugs);
+    return $stmt->fetchAll();
 }
 
 /** Категории услуг + счётчик услуг в каждой */
@@ -204,20 +223,11 @@ function get_page_blocks(PDO $pdo, string $slug): array {
         if (($bb['type'] ?? '') === 'head') { $bb['type'] = 'heading'; $bb['data']['level'] = $bb['data']['level'] ?? 2; }
     }
     unset($bb);
-    if (!$arr && $slug === 'home') {
-        $arr = [
-            ['type'=>'heading','data'=>['level'=>2,
-                'kick'=>'Цена и сроки',
-                'title'=>'От чего зависят <em>цена и сроки</em>',
-                'lead'=>'Три фактора определяют итоговую смету и продолжительность работ — рассказываем честно, без скрытых доплат.',
-            ]],
-            ['type'=>'cards','data'=>['cards'=>[
-                ['title'=>'Технология работ','image'=>null,'body'=>'Гибкая плитка — отличное решение для отделки стен. Благодаря своей гибкости, она легко адаптируется к любой поверхности. Это позволяет создать прочное и эстетически привлекательное покрытие, которое прослужит долгое время.'],
-                ['title'=>'Выбранные материалы','image'=>null,'body'=>'Отделка декоративным камнем стоит немного дороже, чем обшивка, т.к. порядок работ более трудоёмкий по подготовке основания и укладке камня. Соответственно объём работ влияет на сроки и стоимость.'],
-                ['title'=>'Объём работ','image'=>null,'body'=>'Декоративная штукатурка — стильный вариант для обновления интерьера. Отделка занимает больше времени, но результат впечатляет и сохраняется надолго. Она придаст вашему пространству уникальный и роскошный облик.'],
-            ]]],
-        ];
-        save_page_blocks($pdo, $slug, $arr);
+    // Стартовый набор блоков главной задаёт сайт хуком site_default_home_blocks().
+    // Ядро контент конкретных сайтов не знает.
+    if (!$arr && $slug === 'home' && function_exists('site_default_home_blocks')) {
+        $arr = site_default_home_blocks();
+        if ($arr) save_page_blocks($pdo, $slug, $arr);
     }
     return $arr;
 }
@@ -242,7 +252,7 @@ function render_page_blocks(PDO $pdo, string $slug): string {
     $out = '';
     foreach (get_page_blocks($pdo, $slug) as $b) {
         $type = preg_replace('/[^a-z0-9_-]/', '', $b['type'] ?? '');
-        if (!in_array($type, ['heading','cards','text','cta'], true)) continue;
+        if (!in_array($type, ['heading','cards','text','cta','faq'], true)) continue;
         $file = dirname(__DIR__, 2) . '/theme/blocks/' . $type . '.php';
         if (!is_file($file)) continue;
         $data = $b['data'] ?? [];

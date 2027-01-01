@@ -7,6 +7,7 @@ $meta = [
     'cards'   => ['🖼️', 'Карточки с фото', 'Колонки: фото, заголовок, текст'],
     'text'    => ['📝', 'Текстовый блок', 'Произвольный HTML-текст'],
     'cta'     => ['📣', 'Призыв к действию', 'Полоса с текстом и кнопкой'],
+    'faq'     => ['❓', 'Вопрос/ответ', 'Аккордеон: вопросы и ответы'],
 ];
 $qs = strpos($return, '?') === false ? '?' : '&';
 ?>
@@ -172,8 +173,19 @@ $qs = strpos($return, '?') === false ? '?' : '&';
     <label class="blk-card-del"><input type="checkbox" name="card_new" value="1"> добавить пустую карточку при сохранении</label>
   <?php elseif ($b['type'] === 'text'): ?>
     <div class="blk-field"><label>HTML-текст</label><textarea class="blk-in" name="html" rows="10"><?= e($d['html'] ?? '') ?></textarea></div>
-  <?php else: ?>
-    <div class="blk-field"><label>Текст призыва</label><input class="blk-in" name="text" value="<?= e($d['text'] ?? '') ?>"></div>
+<?php elseif ($b['type'] === 'faq'): ?>
+  <?php foreach (($d['items'] ?? []) as $k => $it): ?>
+  <div class="blk-card">
+    <div class="blk-card-fields">
+      <div class="blk-field"><label>Вопрос <?= $k + 1 ?></label><input class="blk-in" name="faq_q[]" value="<?= e($it['q'] ?? '') ?>"></div>
+      <div class="blk-field"><label>Ответ</label><textarea class="blk-in" name="faq_a[]" rows="3"><?= e($it['a'] ?? '') ?></textarea></div>
+      <label class="blk-card-del"><input type="checkbox" name="faq_del[<?= $k ?>]" value="1"> удалить вопрос</label>
+    </div>
+  </div>
+  <?php endforeach; ?>
+  <label class="blk-card-del"><input type="checkbox" name="faq_new" value="1"> добавить пустой вопрос при сохранении</label>
+<?php else: ?>
+  <div class="blk-field"><label>Текст призыва</label><input class="blk-in" name="text" value="<?= e($d['text'] ?? '') ?>"></div>
     <div class="blk-field"><label>Надпись кнопки</label><input class="blk-in" name="btn" value="<?= e($d['btn'] ?? '') ?>"></div>
     <div class="blk-field"><label>Ссылка кнопки</label><input class="blk-in" name="url" value="<?= e($d['url'] ?? '') ?>"></div>
   <?php endif; ?>
