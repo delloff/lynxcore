@@ -1,5 +1,6 @@
 -- lynxcore: полная схема базы (миграция 001)
 -- Все таблицы через IF NOT EXISTS: повторный запуск безопасен
+-- Прайс-таблицы конкретных сайтов живут в app/migrations, ядро о них не знает
 
 CREATE TABLE IF NOT EXISTS settings (
   id INT PRIMARY KEY,
@@ -46,44 +47,6 @@ CREATE TABLE IF NOT EXISTS services (
   show_on_home TINYINT(1) NOT NULL DEFAULT 0,
   `order` INT NOT NULL DEFAULT 0,
   published TINYINT(1) NOT NULL DEFAULT 1
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS price_balcon (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(255) NOT NULL,
-  price_base INT NOT NULL DEFAULT 0,
-  price_per_m INT NOT NULL DEFAULT 0,
-  row_type VARCHAR(16) NOT NULL DEFAULT 'work',
-  published TINYINT(1) NOT NULL DEFAULT 1,
-  `order` INT NOT NULL DEFAULT 0
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS price_loggia (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(255) NOT NULL,
-  price_base INT NOT NULL DEFAULT 0,
-  price_per_m INT NOT NULL DEFAULT 0,
-  row_type VARCHAR(16) NOT NULL DEFAULT 'work',
-  published TINYINT(1) NOT NULL DEFAULT 1,
-  `order` INT NOT NULL DEFAULT 0
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS price_extra (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(255) NOT NULL,
-  price_base INT NOT NULL DEFAULT 0,
-  price_unit INT NOT NULL DEFAULT 0,
-  published TINYINT(1) NOT NULL DEFAULT 1,
-  `order` INT NOT NULL DEFAULT 0
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS price_other (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(255) NOT NULL,
-  price INT NOT NULL DEFAULT 0,
-  unit VARCHAR(32) NOT NULL DEFAULT '',
-  published TINYINT(1) NOT NULL DEFAULT 1,
-  `order` INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS gallery_cats (

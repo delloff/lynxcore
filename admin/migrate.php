@@ -26,8 +26,16 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS core_migrations (
 
 $applied = $pdo->query("SELECT filename FROM core_migrations")->fetchAll(PDO::FETCH_COLUMN);
 
+// Сначала миграции ядра, затем миграции сайта (app/migrations).
+// Имена файлов app-миграций не должны совпадать с ядровыми.
 $files = glob(__DIR__ . '/../migrations/*.sql');
 sort($files);
+$appDir = dirname(__DIR__, 2) . '/app/migrations';
+if (is_dir($appDir)) {
+    $appFiles = glob($appDir . '/*.sql');
+    sort($appFiles);
+    $files = array_merge($files, $appFiles);
+}
 
 foreach ($files as $file) {
     $name = basename($file);
