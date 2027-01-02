@@ -5,8 +5,11 @@ $page_title = 'Инфо-страницы';
 
 // Удалить страницу
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['act'] ?? '') === 'delete') {
-    $pdo->prepare("DELETE FROM pages WHERE id = ? AND slug NOT IN ('home','uslugi','prices','gallery')")
-        ->execute([(int)($_POST['rid'] ?? 0)]);
+    // Системные слаги: список ядра + хук сайта site_system_slugs()
+    $sys = get_system_slugs();
+    $ph = implode(',', array_fill(0, count($sys), '?'));
+    $pdo->prepare("DELETE FROM pages WHERE id = ? AND slug NOT IN ($ph)")
+        ->execute(array_merge([(int)($_POST['rid'] ?? 0)], $sys));
     header('Location: /admin/pages.php');
     exit;
 }
@@ -45,7 +48,7 @@ require_once __DIR__ . '/header.php';
     <tr data-id="<?= (int)$it['id'] ?>">
       <td><input type="text" name="title" value="<?= e($it['title']) ?>"></td>
       <td>
-        <?php if (in_array($it['slug'], ['home','uslugi','prices','gallery'], true)): ?>
+        <?php if (in_array($it['slug'], get_system_slugs(), true)): ?>
         <span class="muted" style="font-size:12px">— в шапке —</span>
         <?php else: ?>
         <label class="toggle"><input type="checkbox" name="show_in_menu" <?= $it['show_in_menu'] ? 'checked' : '' ?>><span class="toggle-slider"></span></label>
@@ -54,7 +57,7 @@ require_once __DIR__ . '/header.php';
       <td><label class="toggle"><input type="checkbox" name="published" <?= $it['published'] ? 'checked' : '' ?>><span class="toggle-slider"></span></label></td>
       <td><input type="number" name="menu_order" class="w-sm" value="<?= (int)$it['menu_order'] ?>"></td>
       <td style="white-space:nowrap">
-        <?php $reserved = in_array($it['slug'], ['home','uslugi','prices','gallery'], true); ?>
+        <?php $reserved = in_array($it['slug'], get_system_slugs(), true); ?>
         <a href="/<?= e($it['slug']) ?>/" target="_blank" class="action-icon" title="Просмотр">👁</a>
         <a href="/admin/page-edit.php?id=<?= (int)$it['id'] ?>" class="action-icon" title="Редактировать">✏️</a>
         <?php if (!$reserved): ?>

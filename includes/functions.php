@@ -260,14 +260,33 @@ function save_page_blocks(PDO $pdo, string $slug, array $blocks): void {
 }
 function render_page_blocks(PDO $pdo, string $slug, string $onlyType = ''): string {
     $out = '';
+    $usedCore = false;
     foreach (get_page_blocks($pdo, $slug) as $b) {
         $type = preg_replace('/[^a-z0-9_-]/', '', $b['type'] ?? '');
         if (!in_array($type, ['heading','cards','text','cta','faq','stickers'], true)) continue;
         if ($onlyType !== '' && $type !== $onlyType) continue;
-        $file = dirname(__DIR__, 2) . '/theme/blocks/' . $type . '.php';
-        if (!is_file($file)) continue;
+        // Сначала шаблон темы (свой дизайн сайта), иначе стандартный шаблон ядра
+        $themeFile = dirname(__DIR__, 2) . '/theme/blocks/' . $type . '.php';
+        $coreFile  = __DIR__ . '/../blocks/' . $type . '.php';
+        if (is_file($themeFile)) {
+            $file = $themeFile;
+        } elseif (is_file($coreFile)) {
+            $file = $coreFile;
+            $usedCore = true;
+        } else {
+            continue;
+        }
         $data = $b['data'] ?? [];
         ob_start(); include $file; $out .= ob_get_clean();
+    }
+    // Базовые стили стандартных блоков: один раз за запрос и только если они использованы
+    static $coreCssDone = false;
+    if ($usedCore && !$coreCssDone) {
+        $css = @file_get_contents(__DIR__ . '/../blocks/blocks.css');
+        if ($css !== false && $css !== '') {
+            $out = '<style>' . $css . '</style>' . $out;
+            $coreCssDone = true;
+        }
     }
     return $out;
 }

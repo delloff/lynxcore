@@ -8,7 +8,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['act'] ?? '') === 'delete')
     } elseif ($type === 'cat') {
         $pdo->prepare("DELETE FROM service_cats WHERE id = ?")->execute([$id]);
     } elseif ($type === 'page') {
-        $pdo->prepare("DELETE FROM pages WHERE id = ? AND slug NOT IN ('home','uslugi','prices','gallery')")->execute([$id]);
+        $sys = get_system_slugs();
+        $ph = implode(',', array_fill(0, count($sys), '?'));
+        $pdo->prepare("DELETE FROM pages WHERE id = ? AND slug NOT IN ($ph)")->execute(array_merge([$id], $sys));
     }
     header('Location: /admin/all-pages.php');
     exit;
@@ -98,7 +100,7 @@ require_once __DIR__ . '/header.php';
       <td style="white-space:nowrap">
         <a href="<?= e($r['url']) ?>" target="_blank" class="action-icon" title="Просмотр">👁</a>
         <a href="<?= e($r['edit']) ?>" class="action-icon" title="Редактировать">✏️</a>
-        <?php $reserved = ($r['type'] === 'page' && in_array($r['slug'] ?? '', ['home','uslugi','prices','gallery'], true)); ?>
+        <?php $reserved = ($r['type'] === 'page' && in_array($r['slug'] ?? '', get_system_slugs(), true)); ?>
         <?php if (!$reserved): ?>
         <form method="post" style="display:inline" data-confirm="Удалить <b>«<?= e($r['title']) ?>»</b> безвозвратно?">
           <input type="hidden" name="act" value="delete">
