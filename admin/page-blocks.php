@@ -19,13 +19,10 @@ if ($ga === 'add' && isset($types[$gt])) {
     } elseif ($gt === 'faq') {
         $data = ['items'=>[['q'=>'Вопрос?','a'=>'Ответ.']]];
     } elseif ($gt === 'stickers') {
-        // Стартовый набор стикеров как в макете
-        $data = ['items'=>[
-            ['text'=>'⚡ Замена розетки','category'=>'Электрика','color'=>'yellow'],
-            ['text'=>'💧 Течет кран','category'=>'Сантехника','color'=>'cyan'],
-            ['text'=>'🪚 Собрать шкаф','category'=>'Сборка мебели','color'=>'orange'],
-            ['text'=>'📺 Повесить ТВ','category'=>'Мелкий ремонт','color'=>'green'],
-        ]];
+        // Стартовый набор стикеров задаёт сайт хуком site_default_stickers()
+        $data = ['items' => function_exists('site_default_stickers')
+            ? site_default_stickers()
+            : [['text'=>'Новая задача','category'=>'','color'=>'yellow']]];
     } else {
         $data = ['text'=>'Готовы начать?','btn'=>'Оставить заявку','url'=>'/#contacts'];
     }

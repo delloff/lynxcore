@@ -157,5 +157,18 @@ require_once __DIR__ . '/header.php';
   </label>
   <button class="btn-save" type="submit">Сохранить</button>
 </form>
+
+<?php // Блоки страницы услуги (FAQ и др.) — конструктор ядра, как у обычных страниц ?>
+<?php if (!$isNew && !empty($svc['slug'])):
+    $slug   = $svc['slug'];
+    $blocks = get_page_blocks($pdo, $slug);
+    $types  = ['heading' => 'Заголовок', 'cards' => 'Карточки с фото', 'text' => 'Текстовый блок', 'cta' => 'Призыв к действию', 'faq' => 'Вопрос/ответ', 'stickers' => 'Стикеры-задачи'];
+    $return = '/admin/service-edit.php?id=' . (int)$svc['id'];
+?>
+<h2 style="margin-top:34px">Блоки страницы</h2>
+<p class="muted">FAQ и другие блоки этой услуги. Добавляй, правь, двигай и удаляй.</p>
+<?php require __DIR__ . '/blocks-ui.php'; ?>
+<?php endif; ?>
+
 <script src="/admin/js/seo-live.js"></script>
 <?php require_once __DIR__ . '/footer.php'; ?>

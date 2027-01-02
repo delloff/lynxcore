@@ -213,9 +213,23 @@ function ensure_page_blocks(PDO $pdo): void {
         throw new RuntimeException('Не удалось создать колонку pages.blocks — выполни ALTER TABLE pages ADD COLUMN blocks LONGTEXT NULL AFTER content вручную.');
     }
 }
-function get_page_blocks(PDO $pdo, string $slug): array {
+/** Хранилище блоков: таблица page_blocks — slug любой страницы (обычные страницы, услуги, категории) */
+function ensure_blocks_table(PDO $pdo): void {
+    static $done = false;
+    if ($done) return;
+    $pdo->exec("CREATE TABLE IF NOT EXISTS page_blocks (
+        slug VARCHAR(255) NOT NULL PRIMARY KEY,
+        blocks LONGTEXT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Перенос старых блоков из pages.blocks: INSERT IGNORE уже перенесённые не трогает
     ensure_page_blocks($pdo);
-    $st = $pdo->prepare("SELECT blocks FROM pages WHERE slug=?"); $st->execute([$slug]);
+    $pdo->exec("INSERT IGNORE INTO page_blocks (slug, blocks) SELECT slug, blocks FROM pages WHERE blocks IS NOT NULL AND blocks <> ''");
+    $done = true;
+}
+
+function get_page_blocks(PDO $pdo, string $slug): array {
+    ensure_blocks_table($pdo);
+    $st = $pdo->prepare("SELECT blocks FROM page_blocks WHERE slug=?"); $st->execute([$slug]);
     $raw = $st->fetchColumn();
     $arr = $raw ? json_decode($raw, true) : [];
     if (!is_array($arr)) $arr = [];
@@ -232,20 +246,16 @@ function get_page_blocks(PDO $pdo, string $slug): array {
     return $arr;
 }
 function save_page_blocks(PDO $pdo, string $slug, array $blocks): void {
-    ensure_page_blocks($pdo);
-    $chk = $pdo->prepare("SELECT COUNT(*) FROM pages WHERE slug=?");
-    $chk->execute([$slug]);
-    if ((int)$chk->fetchColumn() === 0) {
-        throw new RuntimeException('blocks: страница со slug "' . $slug . '" не найдена');
-    }
+    ensure_blocks_table($pdo);
     $json = json_encode($blocks, JSON_UNESCAPED_UNICODE);
     if ($json === false) {
         throw new RuntimeException('blocks: json_encode error ' . json_last_error_msg());
     }
-    $st = $pdo->prepare("UPDATE pages SET blocks=? WHERE slug=?");
-    $ok = $st->execute([$json, $slug]);
+    // Upsert: блоки можно вешать на любой slug — страница, услуга, категория
+    $st = $pdo->prepare("INSERT INTO page_blocks (slug, blocks) VALUES (?, ?) ON DUPLICATE KEY UPDATE blocks = VALUES(blocks)");
+    $ok = $st->execute([$slug, $json]);
     if (!$ok) {
-        throw new RuntimeException('blocks: UPDATE не выполнен: ' . implode(' / ', $st->errorInfo()));
+        throw new RuntimeException('blocks: сохранение не выполнено: ' . implode(' / ', $st->errorInfo()));
     }
 }
 function render_page_blocks(PDO $pdo, string $slug, string $onlyType = ''): string {

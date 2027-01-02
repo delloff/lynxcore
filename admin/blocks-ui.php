@@ -190,7 +190,7 @@ $qs = strpos($return, '?') === false ? '?' : '&';
   <div class="blk-card">
     <div class="blk-card-fields">
       <div class="blk-field"><label>Текст стикера <?= $k + 1 ?> (можно с эмодзи в начале)</label><input class="blk-in" name="stick_text[]" value="<?= e($it['text'] ?? '') ?>"></div>
-      <div class="blk-field"><label>Категория (Сантехника / Электрика / Сборка мебели / Мелкий ремонт)</label><input class="blk-in" name="stick_cat[]" value="<?= e($it['category'] ?? '') ?>"></div>
+      <div class="blk-field"><label>Категория (подпись на стикере, можно пусто)</label><input class="blk-in" name="stick_cat[]" value="<?= e($it['category'] ?? '') ?>"></div>
       <div class="blk-field"><label>Цвет
         <select class="blk-in" name="stick_color[]">
           <?php foreach (['yellow'=>'Жёлтый','cyan'=>'Голубой','orange'=>'Оранжевый','green'=>'Зелёный'] as $ck => $cn): ?>
