@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach (($_POST['stick_text'] ?? []) as $k => $txt) {
                 if (!empty($_POST['stick_del'][$k])) continue;
                 $color = $_POST['stick_color'][$k] ?? 'yellow';
-                if (!in_array($color, ['yellow','cyan','orange','green'], true)) $color = 'yellow';
+                if (!in_array($color, ['yellow','cyan','orange','green','purple','pink'], true)) $color = 'yellow';
                 $items[] = ['text'=>trim($txt), 'category'=>trim($_POST['stick_cat'][$k] ?? ''), 'color'=>$color];
             }
             if (!empty($_POST['stick_new'])) $items[] = ['text'=>'⚡ Новая задача','category'=>'','color'=>'yellow'];

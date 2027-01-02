@@ -193,7 +193,7 @@ $qs = strpos($return, '?') === false ? '?' : '&';
       <div class="blk-field"><label>Категория (подпись на стикере, можно пусто)</label><input class="blk-in" name="stick_cat[]" value="<?= e($it['category'] ?? '') ?>"></div>
       <div class="blk-field"><label>Цвет
         <select class="blk-in" name="stick_color[]">
-          <?php foreach (['yellow'=>'Жёлтый','cyan'=>'Голубой','orange'=>'Оранжевый','green'=>'Зелёный'] as $ck => $cn): ?>
+          <?php foreach (['yellow'=>'Жёлтый','cyan'=>'Голубой','orange'=>'Оранжевый','green'=>'Зелёный','purple'=>'Фиолетовый','pink'=>'Розовый'] as $ck => $cn): ?>
           <option value="<?= $ck ?>"<?= ($it['color'] ?? 'yellow') === $ck ? ' selected' : '' ?>><?= $cn ?></option>
           <?php endforeach; ?>
         </select>
