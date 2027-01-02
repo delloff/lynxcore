@@ -8,6 +8,7 @@ $meta = [
     'text'    => ['📝', 'Текстовый блок', 'Произвольный HTML-текст'],
     'cta'     => ['📣', 'Призыв к действию', 'Полоса с текстом и кнопкой'],
     'faq'     => ['❓', 'Вопрос/ответ', 'Аккордеон: вопросы и ответы'],
+    'stickers'=> ['📌', 'Стикеры-задачи', 'Клейкие закладки вокруг мастера (главная)'],
 ];
 $qs = strpos($return, '?') === false ? '?' : '&';
 ?>
@@ -184,6 +185,24 @@ $qs = strpos($return, '?') === false ? '?' : '&';
   </div>
   <?php endforeach; ?>
   <label class="blk-card-del"><input type="checkbox" name="faq_new" value="1"> добавить пустой вопрос при сохранении</label>
+<?php elseif ($b['type'] === 'stickers'): ?>
+  <?php foreach (($d['items'] ?? []) as $k => $it): ?>
+  <div class="blk-card">
+    <div class="blk-card-fields">
+      <div class="blk-field"><label>Текст стикера <?= $k + 1 ?> (можно с эмодзи в начале)</label><input class="blk-in" name="stick_text[]" value="<?= e($it['text'] ?? '') ?>"></div>
+      <div class="blk-field"><label>Категория (Сантехника / Электрика / Сборка мебели / Мелкий ремонт)</label><input class="blk-in" name="stick_cat[]" value="<?= e($it['category'] ?? '') ?>"></div>
+      <div class="blk-field"><label>Цвет
+        <select class="blk-in" name="stick_color[]">
+          <?php foreach (['yellow'=>'Жёлтый','cyan'=>'Голубой','orange'=>'Оранжевый','green'=>'Зелёный'] as $ck => $cn): ?>
+          <option value="<?= $ck ?>"<?= ($it['color'] ?? 'yellow') === $ck ? ' selected' : '' ?>><?= $cn ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label></div>
+      <label class="blk-card-del"><input type="checkbox" name="stick_del[<?= $k ?>]" value="1"> удалить стикер</label>
+    </div>
+  </div>
+  <?php endforeach; ?>
+  <label class="blk-card-del"><input type="checkbox" name="stick_new" value="1"> добавить пустой стикер при сохранении</label>
 <?php else: ?>
   <div class="blk-field"><label>Текст призыва</label><input class="blk-in" name="text" value="<?= e($d['text'] ?? '') ?>"></div>
     <div class="blk-field"><label>Надпись кнопки</label><input class="blk-in" name="btn" value="<?= e($d['btn'] ?? '') ?>"></div>

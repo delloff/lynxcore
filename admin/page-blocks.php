@@ -2,7 +2,7 @@
 require_once __DIR__ . '/auth.php';
 $slug = preg_replace('/[^a-z0-9_-]/', '', $_GET['slug'] ?? $_POST['slug'] ?? 'home');
 $upDir = dirname(__DIR__, 2) . '/uploads/blocks';
-$types = ['heading' => 'Заголовок', 'cards' => 'Карточки с фото', 'text' => 'Текстовый блок', 'cta' => 'Призыв к действию', 'faq' => 'Вопрос/ответ'];
+$types = ['heading' => 'Заголовок', 'cards' => 'Карточки с фото', 'text' => 'Текстовый блок', 'cta' => 'Призыв к действию', 'faq' => 'Вопрос/ответ', 'stickers' => 'Стикеры-задачи'];
 $blocks = get_page_blocks($pdo, $slug);
 $return = $_POST['return'] ?? ($_GET['return'] ?? '');
 if (!$return || strpos($return, '/admin/') !== 0) $return = '/admin/page-blocks.php?slug=' . $slug;
@@ -10,12 +10,25 @@ if (!$return || strpos($return, '/admin/') !== 0) $return = '/admin/page-blocks.
 $ga = $_GET['act'] ?? '';
 $gt = $_GET['type'] ?? '';
 if ($ga === 'add' && isset($types[$gt])) {
-    $data = $gt === 'heading'
-        ? ['kick'=>'','level'=>2,'title'=>'Заголовок секции']
-        : ($gt === 'cards' ? ['cards'=>[['title'=>'Карточка','body'=>'Текст карточки','image'=>null]]]
-        : ($gt === 'text' ? ['html'=>'<p>Текст блока.</p>']
-        : ($gt === 'faq' ? ['items'=>[['q'=>'Вопрос?','a'=>'Ответ.']]]
-        : ['text'=>'Готовы начать?','btn'=>'Оставить заявку','url'=>'/#contacts'])));
+    if ($gt === 'heading') {
+        $data = ['kick'=>'','level'=>2,'title'=>'Заголовок секции'];
+    } elseif ($gt === 'cards') {
+        $data = ['cards'=>[['title'=>'Карточка','body'=>'Текст карточки','image'=>null]]];
+    } elseif ($gt === 'text') {
+        $data = ['html'=>'<p>Текст блока.</p>'];
+    } elseif ($gt === 'faq') {
+        $data = ['items'=>[['q'=>'Вопрос?','a'=>'Ответ.']]];
+    } elseif ($gt === 'stickers') {
+        // Стартовый набор стикеров как в макете
+        $data = ['items'=>[
+            ['text'=>'⚡ Замена розетки','category'=>'Электрика','color'=>'yellow'],
+            ['text'=>'💧 Течет кран','category'=>'Сантехника','color'=>'cyan'],
+            ['text'=>'🪚 Собрать шкаф','category'=>'Сборка мебели','color'=>'orange'],
+            ['text'=>'📺 Повесить ТВ','category'=>'Мелкий ремонт','color'=>'green'],
+        ]];
+    } else {
+        $data = ['text'=>'Готовы начать?','btn'=>'Оставить заявку','url'=>'/#contacts'];
+    }
     $blocks[] = ['type'=>$gt, 'data'=>$data];
     save_page_blocks($pdo, $slug, $blocks);
     header('Location: ' . $return); exit;
@@ -66,6 +79,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $items[] = ['q'=>trim($q), 'a'=>trim($_POST['faq_a'][$k] ?? '')];
             }
             if (!empty($_POST['faq_new'])) $items[] = ['q'=>'Новый вопрос','a'=>''];
+            $blocks[$i]['data'] = ['items'=>$items];
+        } elseif ($t === 'stickers') {
+            // Стикеры-задачи: текст, категория, цвет; удалённые пропускаем
+            $items = [];
+            foreach (($_POST['stick_text'] ?? []) as $k => $txt) {
+                if (!empty($_POST['stick_del'][$k])) continue;
+                $color = $_POST['stick_color'][$k] ?? 'yellow';
+                if (!in_array($color, ['yellow','cyan','orange','green'], true)) $color = 'yellow';
+                $items[] = ['text'=>trim($txt), 'category'=>trim($_POST['stick_cat'][$k] ?? ''), 'color'=>$color];
+            }
+            if (!empty($_POST['stick_new'])) $items[] = ['text'=>'⚡ Новая задача','category'=>'','color'=>'yellow'];
             $blocks[$i]['data'] = ['items'=>$items];
         } else {
             $blocks[$i]['data'] = ['text'=>trim($_POST['text'] ?? ''), 'btn'=>trim($_POST['btn'] ?? ''), 'url'=>trim($_POST['url'] ?? '')];

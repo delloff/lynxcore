@@ -248,11 +248,12 @@ function save_page_blocks(PDO $pdo, string $slug, array $blocks): void {
         throw new RuntimeException('blocks: UPDATE не выполнен: ' . implode(' / ', $st->errorInfo()));
     }
 }
-function render_page_blocks(PDO $pdo, string $slug): string {
+function render_page_blocks(PDO $pdo, string $slug, string $onlyType = ''): string {
     $out = '';
     foreach (get_page_blocks($pdo, $slug) as $b) {
         $type = preg_replace('/[^a-z0-9_-]/', '', $b['type'] ?? '');
-        if (!in_array($type, ['heading','cards','text','cta','faq'], true)) continue;
+        if (!in_array($type, ['heading','cards','text','cta','faq','stickers'], true)) continue;
+        if ($onlyType !== '' && $type !== $onlyType) continue;
         $file = dirname(__DIR__, 2) . '/theme/blocks/' . $type . '.php';
         if (!is_file($file)) continue;
         $data = $b['data'] ?? [];

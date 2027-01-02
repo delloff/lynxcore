@@ -109,7 +109,7 @@ require_once __DIR__ . '/header.php';
 <?php if (!$isNew && !empty($page['slug'])):
     $slug   = $page['slug'];
     $blocks = get_page_blocks($pdo, $slug);
-    $types  = ['heading' => 'Заголовок', 'cards' => 'Карточки с фото', 'text' => 'Текстовый блок', 'cta' => 'Призыв к действию'];
+    $types  = ['heading' => 'Заголовок', 'cards' => 'Карточки с фото', 'text' => 'Текстовый блок', 'cta' => 'Призыв к действию', 'faq' => 'Вопрос/ответ', 'stickers' => 'Стикеры-задачи'];
     $return = '/admin/page-edit.php?slug=' . urlencode($page['slug']);
 ?>
 <h2 style="margin-top:34px">Блоки страницы</h2>
