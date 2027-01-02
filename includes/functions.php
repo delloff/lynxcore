@@ -258,13 +258,15 @@ function save_page_blocks(PDO $pdo, string $slug, array $blocks): void {
         throw new RuntimeException('blocks: сохранение не выполнено: ' . implode(' / ', $st->errorInfo()));
     }
 }
-function render_page_blocks(PDO $pdo, string $slug, string $onlyType = ''): string {
+function render_page_blocks(PDO $pdo, string $slug, string $onlyType = '', array $excludeTypes = []): string {
     $out = '';
     $usedCore = false;
     foreach (get_page_blocks($pdo, $slug) as $b) {
         $type = preg_replace('/[^a-z0-9_-]/', '', $b['type'] ?? '');
         if (!in_array($type, ['heading','cards','text','cta','faq','stickers'], true)) continue;
         if ($onlyType !== '' && $type !== $onlyType) continue;
+        // Типы-исключения (например, стикеры уже отрисованы в hero главной)
+        if (in_array($type, $excludeTypes, true)) continue;
         // Сначала шаблон темы (свой дизайн сайта), иначе стандартный шаблон ядра
         $themeFile = dirname(__DIR__, 2) . '/theme/blocks/' . $type . '.php';
         $coreFile  = __DIR__ . '/../blocks/' . $type . '.php';
